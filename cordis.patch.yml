@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-session-tidy-recovery
+      name: 'dsh-session-tidy-recovery'
+      config: {}

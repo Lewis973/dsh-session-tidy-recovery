@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session tidy",
+    "description": "Open Settings → Session tidy to scan deleted-session leftovers, orphan attachments and orphan sessions, review risk, and move selected items into a recoverable trash. The session menu also offers Delete session… unless another delete plugin is active. Items go to trash first and can be restored per batch; trash is kept for 30 days but never auto-purged by default. All processing is local."
+  }
+}
