@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-21
+
+- 修复 Windows 回收站彻底删除：附件 move 来的文件带只读位，`fs.rmSync(recursive)` 删掉 manifest 后遇 EPERM 中途失败，留下无 manifest 的 payload 并在下次操作报 ENOENT。
+- 彻底删除改为递归去只读位并最后删 manifest；失败仍保留 manifest 可重试。
+- 缺/坏 manifest 的回收站目录显示为「损坏的回收站批次」（大小/文件数，不可恢复），经二次确认可彻底清理，不再抛裸 ENOENT。
+
 ## 0.1.0 — 2026-12-21
 
 - 包名因 npm/GitHub 重名由暂定 `dsh-session-tidy` 改为 `dsh-session-tidy-recovery`；中文名与回收站路径不变。

@@ -219,3 +219,26 @@ test('archive-manager legacy projcache is opt-out-able and restorable', () => wi
   f = report.findings.find((x) => x.id === 'adapter:archive-projcache:storages/archive-manager/projcache/sessions/' + dead + '.json');
   assert.equal(f.risk, 'protected'); assert.equal(f.op, undefined);
 }));
+
+test('purgeBatch removes read-only moved files (Windows EPERM regression)', () => withHome(async (home) => {
+  const sha = shaFor('readonly-orphan'); const file = attachment(home, sha); const engine = new TidyEngine({ home });
+  const report = await engine.scan(); const f = report.findings.find((x) => x.id.includes(sha)); assert.ok(f);
+  const result = await engine.cleanSelected([f.id]); assert.equal(result.movedCount, 1);
+  const batchDir = path.join(home, 'storages', 'session-tidy', 'trash', result.batchId);
+  let n = 0; (function makeRo(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) makeRo(p); else { fs.chmodSync(p, 0o444); n++; } } })(batchDir);
+  assert.ok(n > 0);
+  const purged = await engine.purgeBatch(result.batchId); assert.equal(purged.purged, true); assert.equal(fs.existsSync(batchDir), false);
+}));
+
+test('damaged trash batch (missing or invalid manifest) is visible, non-restorable, and purgeable without raw ENOENT', () => withHome(async (home) => {
+  const root = path.join(home, 'storages', 'session-tidy', 'trash');
+  const missing = path.join(root, '20260101-000000-aaaaaa'); fs.mkdirSync(path.join(missing, 'payload'), { recursive: true }); fs.writeFileSync(path.join(missing, 'payload', 'x.bin'), Buffer.alloc(12));
+  const invalid = path.join(root, '20260101-000001-bbbbbb'); fs.mkdirSync(path.join(invalid, 'payload'), { recursive: true }); fs.writeFileSync(path.join(invalid, 'manifest.json'), '{not json'); fs.writeFileSync(path.join(invalid, 'payload', 'y.bin'), Buffer.alloc(7));
+  const engine = new TidyEngine({ home }); const list = engine.listTrash();
+  assert.equal(list.batches.length, 2); const dm = list.batches.filter((x) => x.damaged); assert.equal(dm.length, 2); assert.equal(dm.reduce((n, x) => n + x.bytes, 0), 28);
+  const a = list.batches.find((b) => b.batchId === '20260101-000000-aaaaaa'); assert.equal(a.status, 'damaged'); assert.equal(a.damage, 'manifest-missing'); assert.equal(a.restorable, false); assert.equal(a.itemCount, 1); assert.equal(a.bytes, 12);
+  const b = list.batches.find((b) => b.batchId === '20260101-000001-bbbbbb'); assert.equal(b.damage, 'manifest-invalid'); assert.equal(b.bytes, 16);
+  await assert.rejects(() => engine.restoreBatch(a.batchId), (e) => e.code === 'BATCH_MANIFEST_MISSING' && !/ENOENT/.test(e.message));
+  const r = await engine.purgeBatch(a.batchId); assert.equal(r.purged, true); assert.equal(r.damaged, true); assert.equal(fs.existsSync(missing), false);
+  const r2 = await engine.purgeBatch(b.batchId); assert.equal(r2.damaged, true); assert.equal(fs.existsSync(invalid), false);
+}));

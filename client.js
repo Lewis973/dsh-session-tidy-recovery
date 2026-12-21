@@ -34,7 +34,7 @@ window.__ModuleLoader__.load({
       advancedHint: '这些开关会保存在 DSH_HOME 内；更改后重新体检生效。',
       deleteDialogTitle: '删除会话', deleteBusy: '正在准备…', deleteTrashHint: '默认移入回收站，可撤销。', deleteSubagents: '含子代理级联',
       saved: '已保存', close: '关闭', loadingShort: '读取中…', unknown: '未知',
-      reasonManual: '手动清理', reasonDeleteSession: '删除会话', reasonDeletePurge: '彻底删除后的残留清理', reasonExternal: '外部删除事件', reasonAutoOrphans: '自动清理孤儿',
+      reasonManual: '手动清理', reasonDeleteSession: '删除会话', reasonDeletePurge: '彻底删除后的残留清理', reasonExternal: '外部删除事件', reasonAutoOrphans: '自动清理孤儿', reasonDamaged: '损坏的回收站批次', trashDamagedHint: 'manifest.json 缺失或损坏：无法恢复，只能彻底清理。',
     };
 
     const CSS = [
@@ -99,7 +99,7 @@ window.__ModuleLoader__.load({
 
     function formatBytes(n) { if (!Number.isFinite(n) || n < 0) return '0 B'; if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB'; if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB'; if (n >= 1024) return (n / 1024).toFixed(1) + ' KB'; return Math.round(n) + ' B'; }
     function riskKey(risk) { return risk === 'safe' ? 'riskSafe' : risk === 'confirm' ? 'riskConfirm' : 'riskProtected'; }
-    function reasonKey(reason) { return ({ manual: 'reasonManual', 'delete-session': 'reasonDeleteSession', 'delete-purge': 'reasonDeletePurge', 'external-removed': 'reasonExternal', 'auto-orphans': 'reasonAutoOrphans' })[reason] || null; }
+    function reasonKey(reason) { return ({ manual: 'reasonManual', 'delete-session': 'reasonDeleteSession', 'delete-purge': 'reasonDeletePurge', 'external-removed': 'reasonExternal', 'auto-orphans': 'reasonAutoOrphans', damaged: 'reasonDamaged' })[reason] || null; }
 
     function Styles() { return h('style', null, CSS); }
 
@@ -314,7 +314,7 @@ window.__ModuleLoader__.load({
         snapshot.actionError ? h('div', { className: 'st-error', role: 'alert' }, snapshot.actionError) : null,
         batches.length === 0 ? h('p', null, T('trashEmpty')) : batches.map((b) => h('div', { key: b.batchId, className: 'st-trash-batch' },
           h('div', { className: 'st-trash-batch-head' }, h('strong', null, (reasonKey(b.reason) ? T(reasonKey(b.reason)) : b.reason) + ' · ' + new Date(b.createdAt).toLocaleString('zh-CN')), h('span', { className: 'st-muted' }, b.itemCount + ' 项 · ' + formatBytes(b.bytes))),
-          h('p', { className: 'st-muted' }, '批次 ' + b.batchId + (b.status !== 'complete' ? ' · ' + b.status : '')),
+          h('p', { className: 'st-muted' }, '批次 ' + b.batchId + (b.status !== 'complete' ? ' · ' + b.status : '')), b.status === 'damaged' ? h('p', { className: 'st-warn' }, T('trashDamagedHint')) : null,
           h('details', null, h('summary', { className: 'st-muted' }, '项目明细（' + b.itemCount + '）'), h('ul', { className: 'st-batch-items' }, b.items.slice(0, 100).map((item, i) => h('li', { key: i }, item.title + ' · ' + formatBytes(item.bytes || 0))))),
           h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'st-btn st-btn-small', disabled: busy || !b.restorable, onClick: () => store.restoreBatch(b.batchId) }, T('restore')), h('button', { type: 'button', className: 'st-btn st-btn-small st-btn-danger', disabled: busy || b.status === 'applying', onClick: () => { snapshot.actionError = null; setPurgeTarget(b.batchId); } }, T('purge'))))));
     }
