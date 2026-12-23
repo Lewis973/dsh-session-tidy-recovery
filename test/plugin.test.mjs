@@ -85,7 +85,7 @@ test('index.js: Agent.status decides running; idle live session deletes and deta
     state.pending = false;
     res = await route.fetch(request('sessionDelete', { sessionId: sid, mode: 'trash' })); p = await res.json();
     assert.equal(p.ok, true); assert.equal(p.result.permanent, false); assert.equal(p.result.sessionCount, 1);
-    assert.deepEqual(detached.sort(), ['agent:' + sid, 'session:' + sid]);
+    assert.deepEqual(detached, ['session:' + sid, 'agent:' + sid]); // session removed first so agent/disposed cannot re-add it
     assert.equal(agentStore.size, 0); assert.equal(sessionStore.size, 0);
     assert.equal(p.state.trash.batches.length, 1); assert.equal(p.state.trash.batches[0].deletedSessionIds[0], sid);
     const batchId = p.state.trash.batches[0].batchId;

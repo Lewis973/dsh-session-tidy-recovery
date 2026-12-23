@@ -39,7 +39,7 @@ function isSessionRunning(ctx, id) {
 /** Remove an idle live session from the in-memory registries after its files are gone. */
 function detachLiveSession(ctx, id, logger) {
   let ok = true;
-  for (const key of ['agents', 'sessions']) {
+  for (const key of ['sessions', 'agents']) {
     try {
       const svc = ctx.get(key); if (!svc) continue;
       const entry = svc.store?.get?.(id); if (entry === undefined) continue;

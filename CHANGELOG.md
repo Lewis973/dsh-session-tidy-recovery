@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 — 2026-12-23
+
+- 删除会话确认改为与右击会话菜单同款的轻量卡片（右下角 340px、菜单材质模糊背景/16px 圆角/阴影/4px 内边距、13px/20px 菜单行按钮），菜单项也用原生同款图标、字体、行高与 hover；仍保留会话数/子代理/字节、残留数/字节、回收站提示、取消/移入回收站/彻底删除、彻底删除二次确认与 Esc/焦点管理。
+- 提速：`_readSessionLog` 按 size+mtime+ctime 缓存 header/refs（最多 512 条，文件变则失效）；`_buildDeletePlan` 的第一次 scan 跳过 adapter 且不覆盖 lastScan。
+- 实测真实 home（6 个会话）：`getDeleteInfo` 3.64s → boot scan 预热后 ~73ms（冷启动 1.74s）。
+- 修复撤销恢复竞态：恢复会话日志后 DSH 可能重建 `session_projcache`，旧缓存备份恢复会因目标已存在而变成 `restore-incomplete`。现在 residual 派生缓存目标已存在时保留新缓存并视为恢复成功（主会话日志冲突仍拒绝）；`restore-incomplete` 可重试并在回收站 UI 可点恢复。
+- 删除后脱离内存注册表改为先 `sessions` 后 `agents`，避免 `agent/disposed` 再次发布 `api-session/added` 把已删会话加回侧栏。
+
 ## 0.1.2 — 2026-12-23
 
 - 修复删除会话误报「正在运行或仍处于活动状态的会话受保护」：活动判定由“存在 live Session/Agent”改为官方 `Agent.status === 'running'`（并保护待办 inbox）；空闲但仍在内存的会话可进入删除确认。

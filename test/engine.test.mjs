@@ -242,3 +242,26 @@ test('damaged trash batch (missing or invalid manifest) is visible, non-restorab
   const r = await engine.purgeBatch(a.batchId); assert.equal(r.purged, true); assert.equal(r.damaged, true); assert.equal(fs.existsSync(missing), false);
   const r2 = await engine.purgeBatch(b.batchId); assert.equal(r2.damaged, true); assert.equal(fs.existsSync(invalid), false);
 }));
+
+test('session log metadata cache reuses unchanged logs and invalidates when file changes', () => withHome(async (home) => {
+  const id = newId(); writeLog(home, { id, compression: 'none' });
+  const engine = new TidyEngine({ home }); const dirs = engine._listSessionDirs(); assert.equal(dirs.length, 1);
+  const a = engine._readSessionLog(dirs[0].dir, dirs[0].logName); assert.equal(a.ok, true);
+  const b = engine._readSessionLog(dirs[0].dir, dirs[0].logName); assert.equal(b, a);
+  fs.appendFileSync(dirs[0].logPath, JSON.stringify({ type: 'message', text: 'changed' }) + '\n');
+  const c = engine._readSessionLog(dirs[0].dir, dirs[0].logName); assert.equal(c.ok, true); assert.notEqual(c, a); assert.equal(c.header.id, id);
+}));
+
+test('restore keeps a regenerated residual cache instead of failing, and restore-incomplete can be retried', () => withHome(async (home) => {
+  const id = newId(); writeProjectionCache(home, id);
+  const engine = new TidyEngine({ home });
+  let report = await engine.scan(); const f = report.findings.find((x) => x.id.startsWith('projcache:') && x.relatedIds.includes(id)); assert.ok(f);
+  const cleaned = await engine.cleanSelected([f.id]); assert.equal(cleaned.movedCount, 1);
+  const target = path.join(home, 'storages', 'session_projcache', 'sessions', id + '.json'); fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, '{"fresh":true}');
+  const restored = await engine.restoreBatch(cleaned.batchId); assert.equal(restored.restored, 1); assert.equal(fs.readFileSync(target, 'utf8'), '{"fresh":true}');
+  let m = JSON.parse(fs.readFileSync(path.join(home, 'storages', 'session-tidy', 'trash', cleaned.batchId, 'manifest.json'), 'utf8')); assert.equal(m.status, 'restored'); assert.equal(m.items[0].restoredByExisting, true);
+  // A legacy restore-incomplete batch with one applied item must be retryable.
+  writeProjectionCache(home, id, { retry: true }); report = await engine.scan(); const f2 = report.findings.find((x) => x.id.startsWith('projcache:') && x.relatedIds.includes(id)); assert.ok(f2);
+  const cleaned2 = await engine.cleanSelected([f2.id]); const mp = path.join(home, 'storages', 'session-tidy', 'trash', cleaned2.batchId, 'manifest.json'); m = JSON.parse(fs.readFileSync(mp, 'utf8')); m.status = 'restore-incomplete'; m.restoreErrors = [{ id: m.items[0].id, error: 'legacy partial' }]; fs.writeFileSync(mp, JSON.stringify(m));
+  const retried = await engine.restoreBatch(cleaned2.batchId); assert.equal(retried.restored, 1); m = JSON.parse(fs.readFileSync(mp, 'utf8')); assert.equal(m.status, 'restored'); assert.equal(m.restoreErrors, undefined); assert.equal(fs.existsSync(target), true);
+}));

@@ -34,7 +34,7 @@ window.__ModuleLoader__.load({
       advancedHint: '这些开关会保存在 DSH_HOME 内；更改后重新体检生效。',
       deleteDialogTitle: '删除会话', deleteBusy: '正在准备…', deleteTrashHint: '默认移入回收站，可撤销。', deleteSubagents: '含子代理级联',
       saved: '已保存', close: '关闭', loadingShort: '读取中…', unknown: '未知',
-      reasonManual: '手动清理', reasonDeleteSession: '删除会话', reasonDeletePurge: '彻底删除后的残留清理', reasonExternal: '外部删除事件', reasonAutoOrphans: '自动清理孤儿', reasonDamaged: '损坏的回收站批次', trashDamagedHint: 'manifest.json 缺失或损坏：无法恢复，只能彻底清理。',
+      reasonManual: '手动清理', reasonDeleteSession: '删除会话', reasonDeletePurge: '彻底删除后的残留清理', reasonExternal: '外部删除事件', reasonAutoOrphans: '自动清理孤儿', reasonDamaged: '损坏的回收站批次', trashDamagedHint: 'manifest.json 缺失或损坏：无法恢复，只能彻底清理。', trashRestoreIncompleteHint: '部分项目未能恢复，可再次点「恢复」重试；已恢复的项目不会重复。',
     };
 
     const CSS = [
@@ -85,13 +85,31 @@ window.__ModuleLoader__.load({
       '.st-modal h2 { margin: 0; font-size: 18px; }',
       '.st-icon-btn { min-width: 32px; min-height: 32px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: transparent; color: var(--dsw-alias-label-primary); cursor: pointer; font-size: 18px; line-height: 1; }',
       '.st-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }',
+      '.st-backdrop-card { align-items: flex-end; justify-content: flex-end; padding: 18px 18px 74px; background: transparent; }',
+      '.st-modal-card { box-sizing: border-box; width: min(340px, 100%); max-height: min(78vh, 560px); padding: 4px; border: 0; border-radius: var(--dsw-radius-lg, 16px); --dsw-elevation-stroke-color: var(--dsw-alias-border-l1); background: var(--dsw-menu-surface-fill, rgba(48, 49, 54, 0.64)); -webkit-backdrop-filter: var(--dsw-menu-backdrop-filter, blur(40px) saturate(1.5)); backdrop-filter: var(--dsw-menu-backdrop-filter, blur(40px) saturate(1.5)); box-shadow: var(--dsw-elevation-prominent, 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 3px 8px rgba(0, 0, 0, 0.04), 0 0 20px rgba(0, 0, 0, 0.05)); color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 20px; }',
+      '.st-modal-card .st-modal-head { margin-bottom: 0; padding: 6px 8px 2px; }',
+      '.st-modal-card h2 { font-size: 13px; line-height: 20px; font-weight: 600; }',
+      '.st-modal-card .st-icon-btn { min-width: 24px; min-height: 24px; border: 0; border-radius: 8px; font-size: 16px; color: var(--dsw-alias-label-secondary); }',
+      '.st-modal-card .st-icon-btn:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08)); }',
+      '.st-card-body { padding: 2px 8px 4px; }',
+      '.st-card-body p { margin: 0 0 4px; }',
+      '.st-modal-card .st-muted { font-size: 13px; line-height: 20px; }',
+      '.st-modal-card .st-warn, .st-modal-card .st-error { border: 0; border-radius: 0; padding: 0; margin: 4px 0; font-size: 13px; line-height: 20px; }',
+      '.st-modal-card .st-modal-actions { flex-direction: column; align-items: stretch; gap: 0; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--dsw-alias-border-l1, rgba(255, 255, 255, 0.12)); }',
+      '.st-card-item { display: flex; align-items: center; width: 100%; min-height: var(--dsh-menu-row-height, 34px); padding: 6px 8px; border: 0; border-radius: var(--dsw-radius-md, 12px); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; }',
+      '.st-card-item:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08)); }',
+      '.st-card-item:disabled { opacity: .4; cursor: not-allowed; }',
+      '.st-card-item-danger { color: var(--dsw-alias-state-error-primary); }',
+      '@media (max-width: 560px) { .st-backdrop-card { padding: 12px 12px 70px; } .st-modal-card { width: 100%; } }',
       '.st-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; padding: 4px 6px; }',
       '.st-toast { position: fixed; right: 20px; bottom: 20px; z-index: 1100; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: min(560px, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); box-shadow: 0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent); pointer-events: auto; }',
       '.st-trash-batch { border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; padding: 10px 12px; margin: 10px 0; background: var(--dsw-alias-bg-layer-2); }',
       '.st-trash-batch-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }',
       '.st-batch-items { margin: 6px 0 0 18px; padding: 0; font-size: 13px; color: var(--dsw-alias-label-secondary); }',
-      '.st-menu-item { display: flex; align-items: center; width: 100%; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-state-error-primary); font: inherit; text-align: left; cursor: pointer; }',
-      '.st-menu-item:hover { background: var(--dsw-alias-bg-layer-2); }',
+      '.st-menu-item { display: flex; align-items: center; gap: 6px; width: 100%; min-height: var(--dsh-menu-row-height, 34px); padding: 6px 8px; border: 0; border-radius: var(--dsw-radius-md, 12px); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px; text-align: left; cursor: pointer; }',
+      '.st-menu-item:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08)); }',
+      '.st-menu-icon { width: 14px; height: 14px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; color: var(--dsw-alias-menu-icon, currentColor); }',
+      '.st-menu-icon svg { width: 14px; height: 14px; }',
       '.st-list { margin: 6px 0 0 18px; padding: 0; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 1.6; }',
       '@media (max-width: 560px) { .st-page { padding: 16px 12px 32px; } .st-page h1 { font-size: 21px; } .st-stats { grid-template-columns: 1fr; } .st-actions .st-btn-primary { width: 100%; } .st-modal { padding: 14px; } .st-modal-actions .st-btn { flex: 1 1 100%; } .st-toast { left: 12px; right: 12px; bottom: 12px; max-width: none; } }',
       '@media (prefers-reduced-motion: reduce) { .st-progress-bar { transition: none; } }',
@@ -103,7 +121,7 @@ window.__ModuleLoader__.load({
 
     function Styles() { return h('style', null, CSS); }
 
-    function Modal({ title, onClose, children, t }) {
+    function Modal({ title, onClose, children, t, variant }) {
       const ref = React.useRef(null); const closeRef = React.useRef(onClose); closeRef.current = onClose; const titleId = React.useId();
       React.useEffect(() => {
         const previous = typeof document !== 'undefined' ? document.activeElement : null;
@@ -119,8 +137,8 @@ window.__ModuleLoader__.load({
         document.addEventListener('keydown', onKey, true);
         return () => { document.removeEventListener('keydown', onKey, true); try { previous?.focus?.(); } catch {} };
       }, []);
-      return h('div', { className: 'st-backdrop', onMouseDown: (event) => { if (event.target === event.currentTarget) closeRef.current?.(); } },
-        h('div', { ref, className: 'st-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
+      return h('div', { className: 'st-backdrop' + (variant ? ' st-backdrop-' + variant : ''), onMouseDown: (event) => { if (event.target === event.currentTarget) closeRef.current?.(); } },
+        h('div', { ref, className: 'st-modal' + (variant ? ' st-modal-' + variant : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, ...(variant === 'card' ? { 'data-menu-material': 'translucent' } : {}) },
           h('div', { className: 'st-modal-head' }, h('h2', { id: titleId }, title), onClose ? h('button', { type: 'button', className: 'st-icon-btn', 'aria-label': t ? t('dismiss') : '关闭', onClick: onClose }, '×') : null),
           children));
     }
@@ -275,7 +293,9 @@ window.__ModuleLoader__.load({
       if (!snap.server || snap.server.externalDeleteActive) return null;
       if (typeof hasOtherDelete === 'function' && hasOtherDelete()) return null;
       const pair = typeof useMenuOpenState === 'function' ? useMenuOpenState() : [false, () => {}];
-      return h('button', { type: 'button', role: 'menuitem', className: 'st-menu-item', onClick: () => { try { pair[1](false); } catch {} store.openDeleteDialog(sessionId, displayTitle); } }, T('deleteMenu'));
+      return h('button', { type: 'button', role: 'menuitem', className: 'st-menu-item', onClick: () => { try { pair[1](false); } catch {} store.openDeleteDialog(sessionId, displayTitle); } },
+        h('span', { className: 'st-menu-icon', 'aria-hidden': 'true' }, h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6' }))),
+        h('span', null, T('deleteMenu')));
     }
 
     function Toast({ store, t, snapshot }) {
@@ -314,7 +334,7 @@ window.__ModuleLoader__.load({
         snapshot.actionError ? h('div', { className: 'st-error', role: 'alert' }, snapshot.actionError) : null,
         batches.length === 0 ? h('p', null, T('trashEmpty')) : batches.map((b) => h('div', { key: b.batchId, className: 'st-trash-batch' },
           h('div', { className: 'st-trash-batch-head' }, h('strong', null, (reasonKey(b.reason) ? T(reasonKey(b.reason)) : b.reason) + ' · ' + new Date(b.createdAt).toLocaleString('zh-CN')), h('span', { className: 'st-muted' }, b.itemCount + ' 项 · ' + formatBytes(b.bytes))),
-          h('p', { className: 'st-muted' }, '批次 ' + b.batchId + (b.status !== 'complete' ? ' · ' + b.status : '')), b.status === 'damaged' ? h('p', { className: 'st-warn' }, T('trashDamagedHint')) : null,
+          h('p', { className: 'st-muted' }, '批次 ' + b.batchId + (b.status !== 'complete' ? ' · ' + b.status : '')), b.status === 'damaged' ? h('p', { className: 'st-warn' }, T('trashDamagedHint')) : null, b.status === 'restore-incomplete' ? h('p', { className: 'st-warn' }, T('trashRestoreIncompleteHint')) : null,
           h('details', null, h('summary', { className: 'st-muted' }, '项目明细（' + b.itemCount + '）'), h('ul', { className: 'st-batch-items' }, b.items.slice(0, 100).map((item, i) => h('li', { key: i }, item.title + ' · ' + formatBytes(item.bytes || 0))))),
           h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'st-btn st-btn-small', disabled: busy || !b.restorable, onClick: () => store.restoreBatch(b.batchId) }, T('restore')), h('button', { type: 'button', className: 'st-btn st-btn-small st-btn-danger', disabled: busy || b.status === 'applying', onClick: () => { snapshot.actionError = null; setPurgeTarget(b.batchId); } }, T('purge'))))));
     }
@@ -324,24 +344,25 @@ window.__ModuleLoader__.load({
       React.useEffect(() => { setConfirmPurge(false); }, [dialog?.sessionId]);
       if (!dialog) return null; const busy = snapshot.busyAction === 'delete' || dialog.loading; const info = dialog.info;
       if (confirmPurge) {
-        return h(Modal, { title: T('deletePurgeTitle'), onClose: busy ? null : () => setConfirmPurge(false), t },
-          h('p', null, dialog.displayTitle || ''), h('p', { className: 'st-warn' }, T('deletePurgeWarning')),
-          snapshot.actionError ? h('div', { className: 'st-error', role: 'alert' }, snapshot.actionError) : null,
-          h('div', { className: 'st-modal-actions' }, h('button', { type: 'button', className: 'st-btn', disabled: busy, onClick: () => setConfirmPurge(false) }, T('cancel')), h('button', { type: 'button', className: 'st-btn st-btn-danger', disabled: busy, onClick: () => store.deleteSession('purge', true) }, busy ? '…' : T('deletePurgeConfirm'))));
+        return h(Modal, { title: T('deletePurgeTitle'), onClose: busy ? null : () => setConfirmPurge(false), t, variant: 'card' },
+          h('div', { className: 'st-card-body' }, h('p', null, dialog.displayTitle || ''), h('p', { className: 'st-warn' }, T('deletePurgeWarning')),
+            snapshot.actionError ? h('div', { className: 'st-error', role: 'alert' }, snapshot.actionError) : null),
+          h('div', { className: 'st-modal-actions' }, h('button', { type: 'button', className: 'st-card-item', disabled: busy, onClick: () => setConfirmPurge(false) }, T('cancel')), h('button', { type: 'button', className: 'st-card-item st-card-item-danger', disabled: busy, onClick: () => store.deleteSession('purge', true) }, busy ? '…' : T('deletePurgeConfirm'))));
       }
       let body;
-      if (dialog.loading) body = h('p', { className: 'st-muted' }, T('deleteBusy'));
-      else if (dialog.error) body = h('div', { className: 'st-error' }, dialog.error);
-      else if (info && !info.allowed) body = h('div', { className: 'st-error' }, info.code === 'ACTIVE_SESSION' ? T('deleteProtected') : (info.message || info.code || T('deleteFailed')));
+      if (dialog.loading) body = h('div', { className: 'st-card-body' }, h('p', { className: 'st-muted' }, T('deleteBusy')));
+      else if (dialog.error) body = h('div', { className: 'st-card-body' }, h('div', { className: 'st-error' }, dialog.error));
+      else if (info && !info.allowed) body = h('div', { className: 'st-card-body' }, h('div', { className: 'st-error' }, info.code === 'ACTIVE_SESSION' ? T('deleteProtected') : (info.message || info.code || T('deleteFailed'))));
       else if (info) body = h(React.Fragment, null,
-        h('p', null, h('strong', null, dialog.displayTitle || dialog.sessionId)),
-        h('p', null, T('deleteIntro') + ' ' + info.sessionCount + T('deleteSessionCount') + (info.childCount > 0 ? '（' + T('deleteSubagents') + ' · ' + info.childCount + '）' : '') + ' · ' + formatBytes(info.sessionBytes)),
-        h('p', { className: 'st-muted' }, T('deleteResidual') + info.residualCount + ' 项 · ' + formatBytes(info.residualBytes) + ' · ' + T('deleteBytes') + ' ' + formatBytes(info.totalBytes)),
-        h('p', { className: 'st-muted' }, T('deleteTrashHint')),
-        snapshot.actionError ? h('div', { className: 'st-error', role: 'alert' }, snapshot.actionError) : null,
-        h('div', { className: 'st-modal-actions' }, h('button', { type: 'button', className: 'st-btn', disabled: busy, onClick: () => store.closeDeleteDialog() }, T('cancel')), h('button', { type: 'button', className: 'st-btn st-btn-primary', disabled: busy, onClick: () => store.deleteSession('trash', false) }, busy ? '…' : T('deleteTrashBtn')), h('button', { type: 'button', className: 'st-btn st-btn-danger', disabled: busy, onClick: () => setConfirmPurge(true) }, T('deletePurgeBtn'))));
-      else body = h('p', { className: 'st-muted' }, T('deleteBusy'));
-      return h(Modal, { title: T('deleteTitle'), onClose: busy ? null : () => store.closeDeleteDialog(), t }, body);
+        h('div', { className: 'st-card-body' },
+          h('p', null, h('strong', null, dialog.displayTitle || dialog.sessionId)),
+          h('p', null, T('deleteIntro') + ' ' + info.sessionCount + T('deleteSessionCount') + (info.childCount > 0 ? '（' + T('deleteSubagents') + ' · ' + info.childCount + '）' : '') + ' · ' + formatBytes(info.sessionBytes)),
+          h('p', { className: 'st-muted' }, T('deleteResidual') + info.residualCount + ' 项 · ' + formatBytes(info.residualBytes) + ' · ' + T('deleteBytes') + ' ' + formatBytes(info.totalBytes)),
+          h('p', { className: 'st-muted' }, T('deleteTrashHint')),
+          snapshot.actionError ? h('div', { className: 'st-error', role: 'alert' }, snapshot.actionError) : null),
+        h('div', { className: 'st-modal-actions' }, h('button', { type: 'button', className: 'st-card-item', disabled: busy, onClick: () => store.closeDeleteDialog() }, T('cancel')), h('button', { type: 'button', className: 'st-card-item', disabled: busy, onClick: () => store.deleteSession('trash', false) }, busy ? '…' : T('deleteTrashBtn')), h('button', { type: 'button', className: 'st-card-item st-card-item-danger', disabled: busy, onClick: () => setConfirmPurge(true) }, T('deletePurgeBtn'))));
+      else body = h('div', { className: 'st-card-body' }, h('p', { className: 'st-muted' }, T('deleteBusy')));
+      return h(Modal, { title: T('deleteTitle'), onClose: busy ? null : () => store.closeDeleteDialog(), t, variant: 'card' }, body);
     }
 
     function OverlayContent({ store, t, snapshot }) {
