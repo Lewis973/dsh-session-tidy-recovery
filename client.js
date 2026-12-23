@@ -44,36 +44,19 @@ window.__ModuleLoader__.load({
       diskCatDuplicate: '重复文件', diskCatLeftover: '疑似卸载残留', diskFilterAll: '全部类别', diskFilterLabel: '按类别筛选', diskSelectSafe: '全选安全项', diskClearSelect: '清空选择', diskSelectHint: '默认只勾选安全项；重复文件、疑似残留和浏览器缓存需逐项确认。',
       diskLastReport: '上次磁盘清理', diskLastMoved: '已移入回收站', diskLastSkipped: '跳过', diskLastNoMoved: '没有移动任何项目', diskLastReportHint: '可在下方回收站恢复；报告直接显示在设置页，不导出文件。',
       diskReveal: '打开所在位置', diskModified: '修改时间', diskAppUsage: '应用占用（只读）', diskAppUsageHint: '只读显示，不会清理；应用与用途按常见安装路径匹配。', diskSystem: 'Windows 系统维护（只读）', diskSystemHint: '只报告，不执行系统清理；需要管理员权限的项目会标注。', diskEnv: '失效 PATH / 环境变量（只读）', diskEnvHint: '读取当前进程环境；清理前请备份 HKCU 的 Environment 键。本插件只报告，不修改。', diskEnvNone: '未发现失效条目。', diskMigration: '缓存迁移预览（只读）', diskMigrationHint: '仅预览目标盘，不会执行迁移；请确认目标路径。', diskMigrationEnough: '目标盘空间足够', diskMigrationNotEnough: '目标盘空间不足', diskMigrationNoTarget: '没有其他可用磁盘', diskMigrationTarget: '目标', diskMigrationSource: '源', diskDuplicatesHint: '按 SHA-256 分组；默认保留每组第一份，仅其他副本进入候选，需逐项确认。', diskLeftoversHint: '对照已安装程序清单；找不到匹配且含缓存/日志的目录才会列出，仍需复核。', diskSystemUnavailable: '需管理员查看', diskSystemNoBytes: '未测量', diskAppReadOnly: '只读', diskShowAll: '显示全部候选', diskShowing: '显示前 12 项，共', diskFolder: '文件夹',
+      tabLabel: '会话清理页面导航', tabClean: '清理', tabDisk: '磁盘空间', tabTrash: '回收站', tabSettings: '设置', settingsGroupGeneral: '清理与保留', settingsDirty: '有未保存更改', settingsInSync: '与当前设置一致',
     };
 
-    const CSS = [
-      '.st-page { color: var(--dsw-alias-label-primary); max-width: 1040px; margin: 0 auto; padding: 24px 24px 48px; font: inherit; }',
-      '.st-page h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.3; }',
+        const CSS = [
       '.st-page h2 { margin: 0; font-size: 16px; }',
       '.st-page p { margin: 0; }',
-      '.st-intro { color: var(--dsw-alias-label-secondary); max-width: 62ch; line-height: 1.6; }',
-      '.st-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }',
-      '.st-stat { border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; padding: 12px 14px; background: var(--dsw-alias-bg-layer-1); }',
-      '.st-stat-label { font-size: 12px; color: var(--dsw-alias-label-secondary); }',
-      '.st-stat-value { margin-top: 4px; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }',
-      '.st-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; }',
-      '.st-btn { min-height: 36px; padding: 6px 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; cursor: pointer; }',
-      '.st-btn:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }',
-      '.st-btn:disabled { opacity: .55; cursor: not-allowed; }',
       '.st-btn:focus-visible, .st-check:focus-visible, .st-icon-btn:focus-visible, .st-menu-item:focus-visible, .st-link:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }',
-      '.st-btn-primary { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); }',
       '.st-btn-danger { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }',
-      '.st-btn-small { min-height: 30px; padding: 3px 10px; font-size: 13px; }',
       '.st-progress { height: 8px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); overflow: hidden; margin: 8px 0; }',
       '.st-progress-bar { height: 100%; background: var(--dsw-alias-brand-primary); transition: width .15s linear; }',
       '.st-muted { color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 1.55; }',
       '.st-error { border: 1px solid var(--dsw-alias-state-error-primary); border-radius: 8px; padding: 10px 12px; color: var(--dsw-alias-state-error-primary); margin: 12px 0; }',
       '.st-warn { border: 1px solid var(--dsw-alias-state-warn-primary); border-radius: 8px; padding: 10px 12px; margin: 12px 0; }',
-      '.st-group { border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 16px; margin-top: 20px; }',
-      '.st-group-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: baseline; margin-bottom: 8px; }',
-      '.st-group-title { font-size: 16px; font-weight: 600; }',
-      '.st-finding { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; padding: 10px 4px; border-bottom: 1px solid var(--dsw-alias-border-l1); cursor: pointer; }',
-      '.st-finding:last-child { border-bottom: 0; }',
       '.st-finding input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--dsw-alias-brand-primary); }',
       '.st-finding-top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; justify-content: space-between; }',
       '.st-finding-title { font-weight: 550; }',
@@ -83,8 +66,6 @@ window.__ModuleLoader__.load({
       '.st-risk[data-risk="safe"] { color: var(--dsw-alias-state-success-primary); }',
       '.st-risk[data-risk="confirm"] { color: var(--dsw-alias-state-warn-primary); }',
       '.st-risk[data-risk="protected"] { color: var(--dsw-alias-label-secondary); }',
-      '.st-advanced { margin-top: 24px; border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 12px; }',
-      '.st-advanced summary { cursor: pointer; font-weight: 600; }',
       '.st-field { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; font-size: 14px; }',
       '.st-field input[type="checkbox"] { margin-top: 3px; }',
       '.st-number { width: 100px; min-height: 30px; padding: 2px 6px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }',
@@ -109,7 +90,6 @@ window.__ModuleLoader__.load({
       '.st-card-item:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08)); }',
       '.st-card-item:disabled { opacity: .4; cursor: not-allowed; }',
       '.st-card-item-danger { color: var(--dsw-alias-state-error-primary); }',
-      '@media (max-width: 560px) { .st-backdrop-card { padding: 12px 12px 70px; } .st-modal-card { width: 100%; } }',
       '.st-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; padding: 4px 6px; }',
       '.st-toast { position: fixed; right: 20px; bottom: 20px; z-index: 1100; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: min(560px, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); box-shadow: 0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent); pointer-events: auto; }',
       '.st-trash-batch { border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; padding: 10px 12px; margin: 10px 0; background: var(--dsw-alias-bg-layer-2); }',
@@ -142,6 +122,7 @@ window.__ModuleLoader__.load({
       '.st-advanced summary { font-size: 13px; font-weight: 500; line-height: 22px; }',
       '.st-disk-path { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }',
       '.st-disk .st-stats { margin-top: 12px; }',
+      '.st-disk-summary { margin-top: 12px; }',
       '.st-disk .st-group { margin-top: 20px; }',
       '.st-drive-row { display: grid; grid-template-columns: 32px minmax(80px, 1fr) auto; gap: 10px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--dsw-alias-border-l1, rgba(255,255,255,0.12)); font-size: 13px; }',
       '.st-drive-row:last-child { border-bottom: 0; }',
@@ -170,6 +151,17 @@ window.__ModuleLoader__.load({
       '.st-disk-last p { margin:4px 0; }',
       '@media (max-width: 560px) { .st-page { padding: 16px 12px 32px; } .st-page h1 { font-size: 21px; } .st-stats { grid-template-columns: 1fr; } .st-actions .st-btn-primary { width: 100%; } .st-modal { padding: 14px; } .st-modal-actions .st-btn { flex: 1 1 100%; } .st-toast { left: 12px; right: 12px; bottom: 12px; max-width: none; } }',
       '@media (prefers-reduced-motion: reduce) { .st-progress-bar { transition: none; } }',
+      '\'.st-tabs { display:flex; gap:4px; margin:20px 0 0; padding:3px; border-radius:14px; background:var(--dsw-alias-bg-layer-1); }\'',
+      '\'.st-tab { flex:1; min-height:34px; border:0; border-radius:10px; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:13px; cursor:pointer; }\'',
+      '\'.st-tab:hover { background:var(--dsw-alias-interactive-bg-hover, rgba(255,255,255,0.08)); }\'',
+      '\'.st-tab[aria-selected="true"] { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); font-weight:500; }\'',
+      '\'.st-tab:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }\'',
+      '\'.st-page :focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }\'',
+      '\'.st-tabpanel { margin-top:4px; }\'',
+      '\'.st-page-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px; }\'',
+      '\'.st-page-head .st-muted { font-size:12px; }\'',
+      '\'.st-settings-block { margin-top:4px; }\'',
+      '\'.st-settings-sub { font-size:13px; font-weight:500; margin:16px 0 4px; }\'',
     ].join('\n');
 
     function formatBytes(n) { if (!Number.isFinite(n) || n < 0) return '0 B'; if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB'; if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB'; if (n >= 1024) return (n / 1024).toFixed(1) + ' KB'; return Math.round(n) + ' B'; }
@@ -260,19 +252,25 @@ window.__ModuleLoader__.load({
       const [draft, setDraft] = React.useState(() => server?.settings || {});
       React.useEffect(() => { try { setDraft(JSON.parse(json)); } catch {} }, [json]);
       if (!draft || !draft.adapters) return null;
-      const busy = snap.busyAction === 'settings';
-      const adapter = (key) => h('label', { key, className: 'st-field' }, h('input', { type: 'checkbox', 'aria-label': T('adapter' + key.charAt(0).toUpperCase() + key.slice(1)), checked: Boolean(draft.adapters[key]), onChange: (e) => setDraft({ ...draft, adapters: { ...draft.adapters, [key]: e.target.checked } }) }), h('span', null, T('adapter' + key.charAt(0).toUpperCase() + key.slice(1))));
-      return h('details', { className: 'st-advanced' },
-        h('summary', null, T('advanced')),
+      const busy = snap.busyAction === 'settings'; const dirty = JSON.stringify(draft) !== json;
+      const check = (key, label) => h('label', { key, className: 'st-field' }, h('input', { type: 'checkbox', 'aria-label': T(label), checked: Boolean(draft[key]), onChange: (e) => setDraft({ ...draft, [key]: e.target.checked }) }), h('span', null, T(label)));
+      const adapter = (key) => {
+        const label = 'adapter' + key.charAt(0).toUpperCase() + key.slice(1);
+        return h('label', { key, className: 'st-field' }, h('input', { type: 'checkbox', 'aria-label': T(label), checked: Boolean(draft.adapters[key]), onChange: (e) => setDraft({ ...draft, adapters: { ...draft.adapters, [key]: e.target.checked } }) }), h('span', null, T(label)));
+      };
+      const number = (key, label, attrs) => h('label', { className: 'st-field' }, h('span', null, T(label)), h('input', { className: 'st-number', 'aria-label': T(label), type: 'number', value: draft[key], onChange: (e) => setDraft({ ...draft, [key]: Number(e.target.value) || 1 }), ...attrs }));
+      return h('div', { className: 'st-settings-block' },
         h('p', { className: 'st-muted' }, T('advancedHint')),
-        h('label', { className: 'st-field' }, h('input', { type: 'checkbox', 'aria-label': T('settingAutoCleanAfterPurge'), checked: Boolean(draft.autoCleanAfterPurge), onChange: (e) => setDraft({ ...draft, autoCleanAfterPurge: e.target.checked }) }), h('span', null, T('settingAutoCleanAfterPurge'))),
-        h('label', { className: 'st-field' }, h('input', { type: 'checkbox', 'aria-label': T('settingAutoCleanOrphans'), checked: Boolean(draft.autoCleanOrphans), onChange: (e) => setDraft({ ...draft, autoCleanOrphans: e.target.checked }) }), h('span', null, T('settingAutoCleanOrphans'))),
-        h('label', { className: 'st-field' }, h('input', { type: 'checkbox', 'aria-label': T('settingAutoPurge'), checked: Boolean(draft.autoPurgeExpiredTrash), onChange: (e) => setDraft({ ...draft, autoPurgeExpiredTrash: e.target.checked }) }), h('span', null, T('settingAutoPurge'))),
-        h('label', { className: 'st-field' }, h('span', null, T('settingRetention')), h('input', { className: 'st-number', 'aria-label': T('settingRetention'), type: 'number', min: 1, max: 3650, value: draft.trashRetentionDays, onChange: (e) => setDraft({ ...draft, trashRetentionDays: Number(e.target.value) || 1 }) })),
-        h('label', { className: 'st-field' }, h('span', null, T('settingBootDelay')), h('input', { className: 'st-number', 'aria-label': T('settingBootDelay'), type: 'number', min: 5000, max: 8000, step: 500, value: draft.bootDelayMs, onChange: (e) => setDraft({ ...draft, bootDelayMs: Number(e.target.value) || 6000 }) })),
-        h('h3', { style: { fontSize: '14px', margin: '16px 0 4px' } }, T('adaptersTitle')),
-        adapter('billionContext'), adapter('costMeter'), adapter('dshContext'), adapter('archiveProjcache'),
-        h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'st-btn st-btn-primary', disabled: busy, onClick: () => store.saveSettings(draft) }, busy ? '…' : T('saveSettings'))));
+        h('h2', { className: 'st-settings-sub' }, T('settingsGroupGeneral')),
+        h('div', { className: 'st-card' },
+          check('autoCleanAfterPurge', 'settingAutoCleanAfterPurge'),
+          check('autoCleanOrphans', 'settingAutoCleanOrphans'),
+          check('autoPurgeExpiredTrash', 'settingAutoPurge'),
+          number('trashRetentionDays', 'settingRetention', { min: 1, max: 3650 }),
+          number('bootDelayMs', 'settingBootDelay', { min: 5000, max: 8000, step: 500 })),
+        h('h2', { className: 'st-settings-sub' }, T('adaptersTitle')),
+        h('div', { className: 'st-card' }, adapter('billionContext'), adapter('costMeter'), adapter('dshContext'), adapter('archiveProjcache')),
+        h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'st-btn st-btn-primary', disabled: busy, onClick: () => store.saveSettings(draft) }, busy ? '…' : T('saveSettings')), h('span', { className: 'st-muted', role: 'status' }, dirty ? T('settingsDirty') : T('settingsInSync'))));
     }
 
     function FindingRow({ finding: f, checked, disabled, onToggle, t }) {
@@ -288,6 +286,7 @@ window.__ModuleLoader__.load({
     function PanelPage({ t, store }) {
       const snap = useTidy(store); const T = (k) => tr(t, k); const server = snap.server; const scan = server?.scan;
       React.useEffect(() => { store.setPanelMounted(true); return () => store.setPanelMounted(false); }, [store]);
+      const [view, setView] = React.useState('clean');
       const scanning = server?.scanState?.status === 'scanning'; const busy = Boolean(snap.busyAction) || scanning;
       if (!server && snap.loading) return h('section', { className: 'st-page' }, h(Styles), h('h1', null, T('title')), h('p', { className: 'st-muted', role: 'status' }, T('loading')));
       if (!server && snap.fetchError) return h('section', { className: 'st-page' }, h(Styles), h('h1', null, T('title')), h('div', { className: 'st-error', role: 'alert' }, T('fetchError') + ' ' + snap.fetchError), h('button', { type: 'button', className: 'st-btn', onClick: () => store.refresh() }, T('retry')));
@@ -312,6 +311,21 @@ window.__ModuleLoader__.load({
         }),
         scan.notes && scan.notes.length > 0 ? h('details', { className: 'st-advanced' }, h('summary', null, T('notes')), h('ul', { className: 'st-list' }, scan.notes.map((n, i) => h('li', { key: i }, n)))) : null
       ) : null;
+      const cleanPanel = h(React.Fragment, null,
+        h('div', { className: 'st-stats' }, stat(T('statReclaimable'), scan ? formatBytes(scan.summary.availableBytes) : '—'), stat(T('statCount'), scan ? String(scan.summary.availableCount) : '—'), stat(T('statTrash'), formatBytes(trash.totalBytes))),
+        h('div', { className: 'st-actions' }, actions, h('span', { className: 'st-muted' }, scan ? T('selectedHint') : '')),
+        scan ? h('p', { className: 'st-muted' }, '上次体检：' + new Date(scan.at).toLocaleString('zh-CN')) : null,
+        result);
+      const trashPanel = h('div', { className: 'st-group' },
+        h('div', { className: 'st-group-head' }, h('span', { className: 'st-group-title' }, T('groupTrash')), h('span', { className: 'st-muted' }, trash.batches.length + ' 个批次 · ' + formatBytes(trash.totalBytes))),
+        h('div', { className: 'st-card' },
+          trash.batches.length === 0 ? h('p', { className: 'st-muted', style: { padding: '14px 0' } }, T('trashEmpty')) : h('p', { className: 'st-muted', style: { padding: '14px 0' } }, T('trashHint')),
+          trash.batches.length > 0 ? h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'st-btn', onClick: () => store.openTrash() }, T('openTrash'))) : null));
+      const tabDefs = [['clean', 'tabClean'], ['disk', 'tabDisk'], ['trash', 'tabTrash'], ['settings', 'tabSettings']];
+      const moveTab = (delta) => { const i = tabDefs.findIndex(([id]) => id === view); const next = tabDefs[(i + delta + tabDefs.length) % tabDefs.length][0]; setView(next); try { document.getElementById('st-tab-' + next)?.focus(); } catch {} };
+      const tabList = h('div', { className: 'st-tabs', role: 'tablist', 'aria-label': T('tabLabel') },
+        tabDefs.map(([id, key]) => h('button', { key: id, type: 'button', role: 'tab', id: 'st-tab-' + id, 'aria-selected': view === id, 'aria-controls': 'st-panel-' + id, tabIndex: view === id ? 0 : -1, className: 'st-tab', onClick: () => setView(id), onKeyDown: (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); moveTab(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); moveTab(-1); } } }, T(key))));
+      const panelWrap = (id, content) => h('div', { role: 'tabpanel', id: 'st-panel-' + id, 'aria-labelledby': 'st-tab-' + id, hidden: view !== id, className: 'st-tabpanel' }, content);
       return h('section', { className: 'st-page' },
         h(Styles),
         h('h1', null, T('title')), h('p', { className: 'st-intro' }, T('intro')),
@@ -319,18 +333,12 @@ window.__ModuleLoader__.load({
         snap.notice ? h('div', { className: 'st-warn', role: 'status' }, snap.notice) : null,
         snap.actionError ? h('div', { className: 'st-error', role: 'alert' }, snap.actionError) : null,
         server.scanError ? h('div', { className: 'st-error', role: 'alert' }, T('scanError') + ' ' + server.scanError + ' ', h('button', { type: 'button', className: 'st-btn st-btn-small', onClick: () => store.scan() }, T('retry'))) : null,
-        h('div', { className: 'st-stats' }, stat(T('statReclaimable'), scan ? formatBytes(scan.summary.availableBytes) : '—'), stat(T('statCount'), scan ? String(scan.summary.availableCount) : '—'), stat(T('statTrash'), formatBytes(trash.totalBytes))),
-        h('div', { className: 'st-actions' }, actions, h('span', { className: 'st-muted' }, scan ? T('selectedHint') : '')),
-        scan ? h('p', { className: 'st-muted' }, '上次体检：' + new Date(scan.at).toLocaleString('zh-CN')) : null,
-        result,
-        h(DiskPanel, { server, store, t, snapshot: snap }),
-        h('div', { className: 'st-group' },
-          h('div', { className: 'st-group-head' }, h('span', { className: 'st-group-title' }, T('groupTrash')), h('span', { className: 'st-muted' }, trash.batches.length + ' 个批次 · ' + formatBytes(trash.totalBytes))),
-          h('div', { className: 'st-card' },
-            trash.batches.length === 0 ? h('p', { className: 'st-muted', style: { padding: '14px 0' } }, T('trashEmpty')) : h('p', { className: 'st-muted', style: { padding: '14px 0' } }, T('trashHint')),
-            trash.batches.length > 0 ? h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'st-btn', onClick: () => store.openTrash() }, T('openTrash'))) : null)),
         server.externalDeleteActive ? h('p', { className: 'st-warn' }, T('externalDeleteNote')) : null,
-        h(SettingsForm, { server, store, t }),
+        tabList,
+        panelWrap('clean', cleanPanel),
+        panelWrap('disk', h(DiskPanel, { server, store, t, snapshot: snap })),
+        panelWrap('trash', trashPanel),
+        panelWrap('settings', h(SettingsForm, { server, store, t })),
         h(OverlayContent, { store, t, snapshot: snap }));
     }
 

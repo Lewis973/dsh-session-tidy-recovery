@@ -4,19 +4,17 @@
 
 面向 DeepSeek Harness 0.3.0-rc.2 的本地会话清理插件：把已删会话残留、孤儿附件、孤儿会话和可确认的第三方缓存统一体检、分级报告，并先移入**可恢复的回收站**。默认少打扰，不做上下文压缩、不清理其他 agent 数据、不修配置、不 GC worktree、不扫任意目录。
 
-## 磁盘空间（0.2.0）
+## 功能
 
-- 0.2.0 新增：全选安全项 / 清空选择 / 按类别筛选；大文件按文件夹分组、显示修改时间与「打开所在位置」；上次清理报告直接显示在设置页。
-- 新增重复文件检测（大小预筛 + SHA-256，默认保留第一份，其余副本需确认）、疑似卸载残留（对照已安装程序清单）、应用占用只读报告（微信、QQ、Steam 等）、Windows 系统维护只读报告、失效 PATH 环境变量只读报告、缓存迁移预览（只读）。
-- 每项垃圾补充应用/用途关联说明（如「QQ · 聊天记录与文件」「疑似卸载残留 · shapez（Cache）」）。
+### 磁盘空间
 
-
-- 只读扫描磁盘占用、用户临时文件（2 天前）、常见开发工具缓存、浏览器缓存、崩溃转储。
-- 大文件（Downloads/Desktop/Documents ≥100MB）只做提示，不提供清理。
-- 勾选候选后移入同一可恢复回收站（reason=disk-cleanup），移动前重新校验大小和文件数；可在回收站恢复或彻底删除。
+- 只读扫描用户临时文件（2 天前）、常见开发工具缓存、浏览器缓存与崩溃转储；大文件（Downloads/Desktop/Documents ≥100MB）只提示不清理。
+- 支持全选安全项、清空选择、按类别筛选；大文件按文件夹分组、显示修改时间并可「打开所在位置」；上次清理报告直接显示在设置页。
+- 重复文件（大小预筛 + SHA-256 预算，默认保留第一份，其余副本需确认）、疑似卸载残留（对照已安装程序清单）、应用占用、Windows 系统维护、失效 PATH/环境变量、缓存迁移预览为只读报告。
+- 每项垃圾都带应用/用途关联说明。清理前重新校验大小和文件数，移入同一可恢复回收站。
 - 调研参考（仅借鉴功能，不合并代码）：[miyunmoshi/dsh-disk-cleanup](https://github.com/miyunmoshi/dsh-disk-cleanup)、[wangzhanchao883/dsh-disk-manager](https://github.com/wangzhanchao883/dsh-disk-manager)、[coff33ninja/mcp-system-cleanup](https://github.com/coff33ninja/mcp-system-cleanup)、[zl2237/system-cleanup](https://github.com/zl2237/system-cleanup)、[xiaofenggan01/disk-cleaner-skills](https://github.com/xiaofenggan01/disk-cleaner-skills)。
 
-## 能做什么
+### 会话清理
 
 - **设置 →「会话清理」主面板**：顶部显示可回收大小、可清理项数、回收站占用；「开始体检」→ 分组结果 → 默认只勾选「安全清理」项 → 确认单 →「移入回收站（可恢复）」→ toast 提供「撤销」与「查看回收站」。
 - **结果分组**：已删会话残留（投影缓存、工作区悬空引用、派生搜索索引、第三方缓存/账本）、孤儿附件、孤儿会话（父会话已不存在的子代理 / 未登记日志）、回收站。每项显示大小、来源、理由、风险（仅三类：安全清理 / 需确认 / 受保护）。
@@ -32,10 +30,10 @@
 
 - **Desktop（推荐）**：设置 → 插件 → 添加插件 → 选择本地 `.tgz`（或本地开发目录）。本环境 Desktop profile 由 Electron 管理，不要手改 profile 文件。
 - **CLI 管理的 profile**：`dsh plugin --profile <profile-name> add "<tgz 的绝对路径>"`。
-- **从 GitHub Release 安装**：`dsh plugin --profile <profile-name> add "https://github.com/Lewis973/dsh-session-tidy-recovery/releases/download/v0.2.0/dsh-session-tidy-recovery-0.2.0.tgz"`。
+- **从 GitHub Release 安装**：`dsh plugin --profile <profile-name> add "https://github.com/Lewis973/dsh-session-tidy-recovery/releases/download/v0.3.0/dsh-session-tidy-recovery-0.3.0.tgz"`。
 - 开发期也可以调用 `plugin_manager` 的 `install_bundle`，`target` 传 tgz 绝对路径。
 
-GitHub 仓库：https://github.com/Lewis973/dsh-session-tidy-recovery 。打包文件为 `dsh-session-tidy-recovery-0.2.0.tgz`；Release 附件：https://github.com/Lewis973/dsh-session-tidy-recovery/releases/download/v0.2.0/dsh-session-tidy-recovery-0.2.0.tgz 。
+GitHub 仓库：https://github.com/Lewis973/dsh-session-tidy-recovery 。打包文件为 `dsh-session-tidy-recovery-0.3.0.tgz`；Release 附件：https://github.com/Lewis973/dsh-session-tidy-recovery/releases/download/v0.3.0/dsh-session-tidy-recovery-0.3.0.tgz 。
 
 ## 配置
 
