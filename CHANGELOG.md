@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4 — 2026-12-23
+
+- 新增「磁盘空间」：只读扫描磁盘占用、用户临时文件（2 天前）、常见开发缓存、浏览器缓存、崩溃转储；大文件只做提示；勾选后移入同一可恢复回收站（disk-cleanup / abs-move），清理前重新校验大小和文件数。
+- 设置页改为 DSH 统一风格：564px 内容宽、18px 标题、13px 分组标题、20px 圆角卡片、原生按钮样式。
+- 调研参考（仅借鉴功能，不合并代码）：miyunmoshi/dsh-disk-cleanup、wangzhanchao883/dsh-disk-manager、coff33ninja/mcp-system-cleanup、zl2237/system-cleanup、xiaofenggan01/disk-cleaner-skills。
+
 ## 0.1.3 — 2026-12-23
 
 - 删除会话确认改为与右击会话菜单同款的轻量卡片（右下角 340px、菜单材质模糊背景/16px 圆角/阴影/4px 内边距、13px/20px 菜单行按钮），菜单项也用原生同款图标、字体、行高与 hover；仍保留会话数/子代理/字节、残留数/字节、回收站提示、取消/移入回收站/彻底删除、彻底删除二次确认与 Esc/焦点管理。

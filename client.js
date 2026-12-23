@@ -34,7 +34,13 @@ window.__ModuleLoader__.load({
       advancedHint: '这些开关会保存在 DSH_HOME 内；更改后重新体检生效。',
       deleteDialogTitle: '删除会话', deleteBusy: '正在准备…', deleteTrashHint: '默认移入回收站，可撤销。', deleteSubagents: '含子代理级联',
       saved: '已保存', close: '关闭', loadingShort: '读取中…', unknown: '未知',
-      reasonManual: '手动清理', reasonDeleteSession: '删除会话', reasonDeletePurge: '彻底删除后的残留清理', reasonExternal: '外部删除事件', reasonAutoOrphans: '自动清理孤儿', reasonDamaged: '损坏的回收站批次', trashDamagedHint: 'manifest.json 缺失或损坏：无法恢复，只能彻底清理。', trashRestoreIncompleteHint: '部分项目未能恢复，可再次点「恢复」重试；已恢复的项目不会重复。',
+      reasonManual: '手动清理', reasonDeleteSession: '删除会话', reasonDeletePurge: '彻底删除后的残留清理', reasonExternal: '外部删除事件', reasonAutoOrphans: '自动清理孤儿', reasonDiskCleanup: '磁盘缓存清理', reasonDamaged: '损坏的回收站批次', trashDamagedHint: 'manifest.json 缺失或损坏：无法恢复，只能彻底清理。', trashRestoreIncompleteHint: '部分项目未能恢复，可再次点「恢复」重试；已恢复的项目不会重复。',
+      diskTitle: '磁盘空间', diskIntro: '只读扫描用户临时文件、开发工具缓存和浏览器缓存；选中后移入回收站可恢复。大文件只做提示。',
+      diskScanStart: '扫描磁盘空间', diskRescan: '重新扫描磁盘', diskSummary: '可清理缓存', diskCount: '候选', diskLargeCount: '大文件提示',
+      diskCatTemp: '临时文件', diskCatDevCache: '开发工具缓存', diskCatBrowserCache: '浏览器缓存', diskCatCrash: '崩溃转储/日志',
+      diskLarge: '大文件（仅提示）', diskLargeHint: '大文件只做提示，不会被本插件清理。', diskNoDrives: '没有读取到磁盘信息', diskFree: '可用',
+      diskMoveBtn: '移入回收站（可恢复）', diskConfirmTitle: '确认移入回收站？', diskConfirmBody: '将把这些磁盘缓存移入可恢复回收站：', diskConfirm: '移入回收站（可恢复）',
+      diskPartial: '扫描达到时间上限，结果可能不完整。', diskHint: '仅移动勾选的当前扫描候选；清理前会重新校验大小和文件数。',
     };
 
     const CSS = [
@@ -111,13 +117,43 @@ window.__ModuleLoader__.load({
       '.st-menu-icon { width: 14px; height: 14px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; color: var(--dsw-alias-menu-icon, currentColor); }',
       '.st-menu-icon svg { width: 14px; height: 14px; }',
       '.st-list { margin: 6px 0 0 18px; padding: 0; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 1.6; }',
+      '.st-page { max-width: 564px; margin: 0 auto; padding: 8px 0 48px; font-size: 14px; line-height: 22px; }',
+      '.st-page h1 { margin: 0 0 4px; font-size: 18px; line-height: 28px; font-weight: 500; }',
+      '.st-intro { max-width: none; font-size: 13px; line-height: 20px; }',
+      '.st-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 20px 0 0; padding: 0 16px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 20%, transparent); border-radius: 20px; background: var(--dsw-alias-bg-layer-2, #2c2c2e); }',
+      '.st-stat { border: 0; border-radius: 0; padding: 14px 0; background: transparent; }',
+      '.st-stat + .st-stat { padding-left: 16px; border-left: 1px solid var(--dsw-alias-border-l1, rgba(255,255,255,0.12)); }',
+      '.st-stat-label { font-size: 12px; }',
+      '.st-stat-value { margin-top: 2px; font-size: 16px; font-weight: 500; }',
+      '.st-group { border-top: 0; padding-top: 0; margin-top: 28px; }',
+      '.st-group-head { margin-bottom: 10px; align-items: baseline; }',
+      '.st-group-title { font-size: 13px; font-weight: 500; line-height: 22px; }',
+      '.st-card { border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 20%, transparent); border-radius: 20px; background: var(--dsw-alias-bg-layer-2, #2c2c2e); padding: 0 16px; }',
+      '.st-finding { padding: 14px 0; border-bottom: 1px solid var(--dsw-alias-border-l1, rgba(255,255,255,0.12)); }',
+      '.st-finding:last-child { border-bottom: 0; }',
+      '.st-btn { min-height: 36px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--dsw-alias-bg-layer-2, #353638); font-size: 14px; line-height: 22px; }',
+      '.st-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(255,255,255,0.08)); }',
+      '.st-btn-small { min-height: 30px; padding: 0 10px; font-size: 13px; }',
+      '.st-actions { margin: 12px 0; }',
+      '.st-advanced { margin-top: 28px; border-top: 0; padding-top: 0; }',
+      '.st-advanced summary { font-size: 13px; font-weight: 500; line-height: 22px; }',
+      '.st-disk-path { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }',
+      '.st-disk .st-stats { margin-top: 12px; }',
+      '.st-disk .st-group { margin-top: 20px; }',
+      '.st-drive-row { display: grid; grid-template-columns: 32px minmax(80px, 1fr) auto; gap: 10px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--dsw-alias-border-l1, rgba(255,255,255,0.12)); font-size: 13px; }',
+      '.st-drive-row:last-child { border-bottom: 0; }',
+      '.st-drive-name { font-weight: 500; }',
+      '.st-drive-bar { height: 6px; border-radius: 999px; background: var(--dsw-alias-bg-layer-1, #1c1c1e); overflow: hidden; }',
+      '.st-drive-used { height: 100%; background: var(--dsw-alias-brand-primary); border-radius: 999px; }',
+      '.st-warn-text { color: var(--dsw-alias-state-warn-primary); }',
+      '.st-card .st-actions { margin: 8px 0 12px; }',
       '@media (max-width: 560px) { .st-page { padding: 16px 12px 32px; } .st-page h1 { font-size: 21px; } .st-stats { grid-template-columns: 1fr; } .st-actions .st-btn-primary { width: 100%; } .st-modal { padding: 14px; } .st-modal-actions .st-btn { flex: 1 1 100%; } .st-toast { left: 12px; right: 12px; bottom: 12px; max-width: none; } }',
       '@media (prefers-reduced-motion: reduce) { .st-progress-bar { transition: none; } }',
     ].join('\n');
 
     function formatBytes(n) { if (!Number.isFinite(n) || n < 0) return '0 B'; if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB'; if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB'; if (n >= 1024) return (n / 1024).toFixed(1) + ' KB'; return Math.round(n) + ' B'; }
     function riskKey(risk) { return risk === 'safe' ? 'riskSafe' : risk === 'confirm' ? 'riskConfirm' : 'riskProtected'; }
-    function reasonKey(reason) { return ({ manual: 'reasonManual', 'delete-session': 'reasonDeleteSession', 'delete-purge': 'reasonDeletePurge', 'external-removed': 'reasonExternal', 'auto-orphans': 'reasonAutoOrphans', damaged: 'reasonDamaged' })[reason] || null; }
+    function reasonKey(reason) { return ({ manual: 'reasonManual', 'delete-session': 'reasonDeleteSession', 'delete-purge': 'reasonDeletePurge', 'external-removed': 'reasonExternal', 'auto-orphans': 'reasonAutoOrphans', 'disk-cleanup': 'reasonDiskCleanup', damaged: 'reasonDamaged' })[reason] || null; }
 
     function Styles() { return h('style', null, CSS); }
 
@@ -144,7 +180,7 @@ window.__ModuleLoader__.load({
     }
 
     function createTidyStore() {
-      let snapshot = { server: null, loading: true, fetchError: null, selected: [], busyAction: null, actionError: null, notice: null, toast: null, confirmClean: false, trashOpen: false, deleteDialog: null, panelMounted: false };
+      let snapshot = { server: null, loading: true, fetchError: null, selected: [], diskSelected: [], busyAction: null, actionError: null, notice: null, toast: null, confirmClean: false, trashOpen: false, deleteDialog: null, panelMounted: false };
       const listeners = new Set();
       function set(patch) { snapshot = { ...snapshot, ...(typeof patch === 'function' ? patch(snapshot) : patch) }; for (const listener of [...listeners]) listener(); }
       function subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }
@@ -162,12 +198,20 @@ window.__ModuleLoader__.load({
         if (next.scan && (!prev?.scan || nextRun !== prevRun || next.scan.at !== prev.scan.at)) selected = next.scan.findings.filter((f) => f.risk === 'safe').map((f) => f.id);
         else if (!next.scan) selected = [];
         else { const ids = new Set(next.scan.findings.map((f) => f.id)); selected = selected.filter((id) => ids.has(id)); }
-        set({ server: next, loading: false, fetchError: null, selected });
+        let diskSelected = snapshot.diskSelected || [];
+        const prevDiskAt = prev?.diskScan?.at || null; const nextDiskAt = next.diskScan?.at || null;
+        if (next.diskScan && nextDiskAt !== prevDiskAt) diskSelected = next.diskScan.candidates.filter((c) => c.risk === 'safe').map((c) => c.id);
+        else if (!next.diskScan) diskSelected = [];
+        else { const ids = new Set(next.diskScan.candidates.map((c) => c.id)); diskSelected = diskSelected.filter((id) => ids.has(id)); }
+        set({ server: next, loading: false, fetchError: null, selected, diskSelected });
       }
       async function refresh() { try { acceptServer(await request('state')); } catch (error) { set({ loading: false, fetchError: String(error.message || error) }); } }
       function start() { void refresh(); const timer = setInterval(() => { if (typeof document !== 'undefined' && document.hidden) return; void refresh(); }, 2000); return () => clearInterval(timer); }
       function toggle(id) { set((s) => ({ selected: s.selected.includes(id) ? s.selected.filter((x) => x !== id) : [...s.selected, id] })); }
       function setSelected(ids) { set({ selected: Array.isArray(ids) ? ids : [] }); }
+      function toggleDisk(id) { set((s) => ({ diskSelected: s.diskSelected.includes(id) ? s.diskSelected.filter((x) => x !== id) : [...s.diskSelected, id] })); }
+      async function diskScan() { set({ busyAction: 'diskScan', actionError: null, notice: null }); try { acceptServer(await request('diskScan')); set({ busyAction: null }); } catch (error) { set({ busyAction: null, actionError: String(error.message || error) }); } }
+      async function diskClean(ids) { set({ busyAction: 'diskClean', actionError: null, notice: null }); try { const payload = await request('diskClean', { ids, confirm: true }); acceptServer(payload); const r = payload.result || {}; if (r.movedCount > 0) { set({ busyAction: null, toast: { batchId: r.batchId, movedCount: r.movedCount, bytes: r.bytes } }); return true; } set({ busyAction: null, notice: '没有可清理的磁盘缓存。' }); return false; } catch (error) { set({ busyAction: null, actionError: String(error.message || error) }); return false; } }
       async function scan() { set({ actionError: null, notice: null }); try { acceptServer(await request('scan')); } catch (error) { set({ actionError: String(error.message || error) }); } }
       async function cancelScan() { try { acceptServer(await request('cancel')); } catch {} }
       async function clean(ids) { set({ busyAction: 'clean', actionError: null, notice: null }); try { const payload = await request('clean', { ids }); acceptServer(payload); const r = payload.result || {}; if (r.movedCount > 0) { set({ busyAction: null, confirmClean: false, toast: { batchId: r.batchId, movedCount: r.movedCount, bytes: r.bytes } }); return true; } set({ busyAction: null, confirmClean: false, notice: '没有可清理的项目，请重新体检。' }); return false; } catch (error) { set({ busyAction: null, actionError: String(error.message || error) }); return false; } }
@@ -181,7 +225,7 @@ window.__ModuleLoader__.load({
       async function deleteSession(mode, confirm) { const dialog = snapshot.deleteDialog; if (!dialog) return false; set({ busyAction: 'delete', actionError: null, notice: null }); try { const payload = await request('sessionDelete', { sessionId: dialog.sessionId, mode, confirm: confirm === true }); acceptServer(payload); const r = payload.result || {}; if (mode === 'trash') { if (r.batchId && r.movedCount > 0) set({ busyAction: null, deleteDialog: null, toast: { batchId: r.batchId, movedCount: r.movedCount, bytes: r.bytes } }); else set({ busyAction: null, deleteDialog: null, notice: '会话已移入回收站。' }); } else set({ busyAction: null, deleteDialog: null, notice: '会话已彻底删除。' }); return true; } catch (error) { set({ busyAction: null, actionError: String(error.message || error) }); return false; } }
       function clearToast() { set({ toast: null }); }
       function setPanelMounted(value) { set({ panelMounted: Boolean(value) }); }
-      return { getSnapshot, subscribe, start, refresh, toggle, setSelected, scan, cancelScan, clean, restoreBatch, purgeBatch, saveSettings, openTrash, closeTrash, openConfirmClean, closeConfirmClean, openDeleteDialog, closeDeleteDialog, deleteSession, clearToast, setPanelMounted };
+      return { getSnapshot, subscribe, start, refresh, toggle, setSelected, toggleDisk, diskScan, diskClean, scan, cancelScan, clean, restoreBatch, purgeBatch, saveSettings, openTrash, closeTrash, openConfirmClean, closeConfirmClean, openDeleteDialog, closeDeleteDialog, deleteSession, clearToast, setPanelMounted };
     }
 
     function useTidy(store) { return React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot); }
@@ -236,12 +280,12 @@ window.__ModuleLoader__.load({
         : !scan ? [h('button', { key: 'scan', type: 'button', className: 'st-btn st-btn-primary', disabled: busy, onClick: () => store.scan() }, T('startScan'))]
         : [h('button', { key: 'clean', type: 'button', className: 'st-btn st-btn-primary', disabled: busy || selectedFindings.length === 0, onClick: () => store.openConfirmClean() }, T('cleanSelected') + '（' + selectedFindings.length + ' 项 · ' + formatBytes(selectedBytes) + '）'), h('button', { key: 'rescan', type: 'button', className: 'st-btn', disabled: busy, onClick: () => store.scan() }, T('rescan'))];
       const result = scan ? h(React.Fragment, null,
-        scan.findings.length === 0 ? h('div', { className: 'st-group' }, h('p', { style: { fontWeight: 600 } }, T('emptyTitle')), h('p', { className: 'st-muted' }, T('emptyHint'))) : null,
+        scan.findings.length === 0 ? h('div', { className: 'st-group' }, h('div', { className: 'st-card' }, h('p', { style: { fontWeight: 600, paddingTop: '14px' } }, T('emptyTitle')), h('p', { className: 'st-muted', style: { paddingBottom: '14px' } }, T('emptyHint')))) : null,
         scan.warnings && scan.warnings.length > 0 ? h('div', { className: 'st-warn', role: 'status' }, h('strong', null, T('warnings')), h('ul', { className: 'st-list' }, scan.warnings.map((w, i) => h('li', { key: i }, w)))) : null,
         groups.map(([group, label]) => {
           const list = scan.findings.filter((f) => f.group === group); const bytes = list.reduce((n, f) => n + (f.bytes || 0), 0);
           return h('div', { key: group, className: 'st-group' }, h('div', { className: 'st-group-head' }, h('span', { className: 'st-group-title' }, T(label)), h('span', { className: 'st-muted' }, list.length + ' 项 · ' + formatBytes(bytes))),
-            list.length === 0 ? h('p', { className: 'st-muted' }, T('noFindings')) : list.map((f) => h(FindingRow, { key: f.id, finding: f, checked: selectedSet.has(f.id), disabled: busy, onToggle: () => store.toggle(f.id), t })));
+            h('div', { className: 'st-card' }, list.length === 0 ? h('p', { className: 'st-muted', style: { padding: '14px 0' } }, T('noFindings')) : list.map((f) => h(FindingRow, { key: f.id, finding: f, checked: selectedSet.has(f.id), disabled: busy, onToggle: () => store.toggle(f.id), t }))));
         }),
         scan.notes && scan.notes.length > 0 ? h('details', { className: 'st-advanced' }, h('summary', null, T('notes')), h('ul', { className: 'st-list' }, scan.notes.map((n, i) => h('li', { key: i }, n)))) : null
       ) : null;
@@ -256,13 +300,70 @@ window.__ModuleLoader__.load({
         h('div', { className: 'st-actions' }, actions, h('span', { className: 'st-muted' }, scan ? T('selectedHint') : '')),
         scan ? h('p', { className: 'st-muted' }, '上次体检：' + new Date(scan.at).toLocaleString('zh-CN')) : null,
         result,
+        h(DiskPanel, { server, store, t, snapshot: snap }),
         h('div', { className: 'st-group' },
           h('div', { className: 'st-group-head' }, h('span', { className: 'st-group-title' }, T('groupTrash')), h('span', { className: 'st-muted' }, trash.batches.length + ' 个批次 · ' + formatBytes(trash.totalBytes))),
-          trash.batches.length === 0 ? h('p', { className: 'st-muted' }, T('trashEmpty')) : h('p', { className: 'st-muted' }, T('trashHint')),
-          trash.batches.length > 0 ? h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'st-btn', onClick: () => store.openTrash() }, T('openTrash'))) : null),
+          h('div', { className: 'st-card' },
+            trash.batches.length === 0 ? h('p', { className: 'st-muted', style: { padding: '14px 0' } }, T('trashEmpty')) : h('p', { className: 'st-muted', style: { padding: '14px 0' } }, T('trashHint')),
+            trash.batches.length > 0 ? h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'st-btn', onClick: () => store.openTrash() }, T('openTrash'))) : null)),
         server.externalDeleteActive ? h('p', { className: 'st-warn' }, T('externalDeleteNote')) : null,
         h(SettingsForm, { server, store, t }),
         h(OverlayContent, { store, t, snapshot: snap }));
+    }
+
+    function DiskRow({ item: c, checked, disabled, onToggle, t }) {
+      const T = (k) => tr(t, k);
+      return h('label', { className: 'st-finding', 'data-risk': c.risk },
+        h('input', { type: 'checkbox', className: 'st-check', checked: Boolean(checked), disabled, 'aria-label': c.title, onChange: onToggle }),
+        h('div', null,
+          h('div', { className: 'st-finding-top' }, h('span', { className: 'st-finding-title' }, c.title), h('span', { className: 'st-risk', 'data-risk': c.risk }, T(riskKey(c.risk)))),
+          h('div', { className: 'st-meta' }, h('span', null, formatBytes(c.bytes)), h('span', null, c.files + ' 个文件')),
+          h('div', { className: 'st-disk-path' }, c.path),
+          h('p', { className: 'st-why' }, c.why)));
+    }
+
+    function DiskPanel({ server, store, t, snapshot }) {
+      const T = (k) => tr(t, k);
+      const scan = server.diskScan; const busy = snapshot.busyAction === 'diskScan' || snapshot.busyAction === 'diskClean' || Boolean(server.diskBusy);
+      const selected = new Set(snapshot.diskSelected || []);
+      const candidates = scan?.candidates || [];
+      const selectedItems = candidates.filter((c) => selected.has(c.id));
+      const selectedBytes = selectedItems.reduce((n, c) => n + (c.bytes || 0), 0);
+      const [confirming, setConfirming] = React.useState(false);
+      const categories = [['temp', 'diskCatTemp'], ['devCache', 'diskCatDevCache'], ['browserCache', 'diskCatBrowserCache'], ['crash', 'diskCatCrash']];
+      const scanButton = h('button', { type: 'button', className: 'st-btn st-btn-primary', disabled: busy, onClick: () => store.diskScan() }, busy ? '…' : (scan ? T('diskRescan') : T('diskScanStart')));
+      const groupList = scan ? categories.map(([cat, labelKey]) => {
+        const list = candidates.filter((c) => c.category === cat); if (list.length === 0) return null;
+        const bytes = list.reduce((n, c) => n + (c.bytes || 0), 0);
+        return h('div', { key: cat, className: 'st-group' },
+          h('div', { className: 'st-group-head' }, h('span', { className: 'st-group-title' }, T(labelKey)), h('span', { className: 'st-muted' }, list.length + ' 项 · ' + formatBytes(bytes))),
+          h('div', { className: 'st-card' }, list.map((c) => h(DiskRow, { key: c.id, item: c, checked: selected.has(c.id), disabled: busy, onToggle: () => store.toggleDisk(c.id), t }))));
+      }) : null;
+      return h('div', { className: 'st-group st-disk' },
+        h('div', { className: 'st-group-head' }, h('span', { className: 'st-group-title' }, T('diskTitle'))),
+        h('p', { className: 'st-muted' }, T('diskIntro')),
+        h('div', { className: 'st-actions' }, scanButton),
+        scan ? h(React.Fragment, null,
+          h('div', { className: 'st-stats st-disk-summary' },
+            h('div', { className: 'st-stat' }, h('div', { className: 'st-stat-label' }, T('diskSummary')), h('div', { className: 'st-stat-value' }, formatBytes(scan.summary.totalBytes))),
+            h('div', { className: 'st-stat' }, h('div', { className: 'st-stat-label' }, T('diskCount')), h('div', { className: 'st-stat-value' }, String(scan.summary.candidateCount))),
+            h('div', { className: 'st-stat' }, h('div', { className: 'st-stat-label' }, T('diskLargeCount')), h('div', { className: 'st-stat-value' }, String(scan.summary.largeCount)))),
+          h('div', { className: 'st-card' }, (scan.drives || []).length === 0 ? h('p', { className: 'st-muted', style: { padding: '14px 0' } }, T('diskNoDrives')) : (scan.drives || []).map((d) => h('div', { key: d.root, className: 'st-drive-row' },
+            h('div', { className: 'st-drive-name' }, d.label),
+            h('div', { className: 'st-drive-bar' }, h('div', { className: 'st-drive-used', style: { width: d.usedPercent + '%' } })),
+            h('span', { className: d.low ? 'st-warn-text' : 'st-muted' }, T('diskFree') + ' ' + formatBytes(d.freeBytes) + ' / ' + formatBytes(d.totalBytes) + ' · ' + d.usedPercent + '%')))),
+          scan.partial ? h('p', { className: 'st-warn' }, T('diskPartial')) : null,
+          scan.warnings && scan.warnings.length > 0 ? h('details', { className: 'st-advanced' }, h('summary', null, T('warnings')), h('ul', { className: 'st-list' }, scan.warnings.map((w, i) => h('li', { key: i }, w)))) : null,
+          groupList,
+          h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'st-btn st-btn-primary', disabled: busy || selectedItems.length === 0, onClick: () => setConfirming(true) }, T('diskMoveBtn') + '（' + selectedItems.length + ' 项 · ' + formatBytes(selectedBytes) + '）'), h('span', { className: 'st-muted' }, T('diskHint'))),
+          h('details', { className: 'st-advanced' }, h('summary', null, T('diskLarge') + ' · ' + scan.summary.largeCount + ' 项 · ' + formatBytes(scan.summary.largeBytes)), h('p', { className: 'st-muted' }, T('diskLargeHint')), h('ul', { className: 'st-list' }, (scan.largeFiles || []).slice(0, 12).map((f) => h('li', { key: f.id }, f.title + ' · ' + formatBytes(f.bytes) + ' · ' + f.path)))),
+          h('details', { className: 'st-advanced' }, h('summary', null, T('notes')), h('ul', { className: 'st-list' }, (scan.notes || []).map((n, i) => h('li', { key: i }, n))))
+        ) : null,
+        confirming ? h(Modal, { title: T('diskConfirmTitle'), onClose: busy ? null : () => setConfirming(false), t },
+          h('p', null, T('diskConfirmBody')),
+          h('ul', { className: 'st-list' }, selectedItems.slice(0, 12).map((c) => h('li', { key: c.id }, c.title + ' · ' + formatBytes(c.bytes)))),
+          selectedItems.length > 12 ? h('p', { className: 'st-muted' }, '…') : null,
+          h('div', { className: 'st-modal-actions' }, h('button', { type: 'button', className: 'st-btn', disabled: busy, onClick: () => setConfirming(false) }, T('cancel')), h('button', { type: 'button', className: 'st-btn st-btn-primary', disabled: busy, onClick: async () => { const ok = await store.diskClean(selectedItems.map((c) => c.id)); if (ok) setConfirming(false); } }, busy ? '…' : T('diskConfirm')))) : null);
     }
 
     function SectionIcon({ size, t, store }) {

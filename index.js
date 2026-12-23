@@ -100,6 +100,7 @@ export function apply(ctx) {
   engine = new TidyEngine({ home, workspaceService, searchDbPath, logger, activeSession: (id) => Boolean(ctx.get('sessions')?.get?.(id) || ctx.get('agents')?.get?.(id)), runningSession: (id) => isSessionRunning(ctx, id), detachSession: (id) => detachLiveSession(ctx, id, logger), sessionPersistence: ctx.get('sessionPersistence') });
 
   let scanState = { status: 'idle', percent: 0, message: '' };
+  let diskReport = null; let diskError = null; let diskBusy = false;
   let scanError = null; let scanAbort = null; let scanRunId = null; let scanTask = null;
   let bootState = { done: false, badge: 0, at: null, error: null };
   let bootTimer = null; let purgeTimer = null; let removedTimer = null;
@@ -107,7 +108,7 @@ export function apply(ctx) {
 
   function stateSnapshot() {
     const scan = engine.lastScan ? { ...engine.publicReport(engine.lastScan), runId: scanRunId } : null;
-    return { settings: engine.readSettings(), scan, scanState: { ...scanState }, scanError, trash: engine.listTrash(), busy: Boolean(engine._writing) || scanState.status === 'scanning', boot: { ...bootState }, externalDeleteActive: externalDeleteActive(ctx), trashPathLabel: '$DSH_HOME/storages/session-tidy/trash/', searchIndexConfigured: Boolean(searchDbPath) };
+    return { settings: engine.readSettings(), scan, scanState: { ...scanState }, scanError, trash: engine.listTrash(), busy: Boolean(engine._writing) || scanState.status === 'scanning' || diskBusy, boot: { ...bootState }, externalDeleteActive: externalDeleteActive(ctx), trashPathLabel: '$DSH_HOME/storages/session-tidy/trash/', searchIndexConfigured: Boolean(searchDbPath), diskScan: diskReport, diskBusy, diskError };
   }
 
   async function runScan(opts = {}) {
@@ -206,6 +207,8 @@ export function apply(ctx) {
       if (action === 'purge') { if (body.confirm !== true) return jsonResponse({ ok: false, error: { code: 'CONFIRM_REQUIRED', message: '彻底删除需要二次确认' } }); const result = await engine.purgeBatch(String(body.batchId || '')); bootState.badge = 0; return jsonResponse({ ok: true, result, state: stateSnapshot() }); }
       if (action === 'sessionInfo') { const info = await engine.getDeleteInfo(String(body.sessionId || '')); return jsonResponse({ ok: true, info }); }
       if (action === 'sessionDelete') { const result = await engine.deleteSession(String(body.sessionId || ''), body.mode === 'purge' ? 'purge' : 'trash', { confirm: body.confirm === true }); bootState.badge = 0; return jsonResponse({ ok: true, result, state: stateSnapshot() }); }
+      if (action === 'diskScan') { if (diskBusy) return jsonResponse({ ok: false, error: { code: 'BUSY', message: '正在扫描磁盘空间…' } }, 409); diskBusy = true; diskError = null; try { diskReport = engine.diskScan(); } catch (error) { diskError = String(error.message || error); return jsonResponse({ ok: false, error: { code: 'DISK_SCAN_FAILED', message: diskError }, state: stateSnapshot() }, 500); } finally { diskBusy = false; } return jsonResponse({ ok: true, state: stateSnapshot() }); }
+      if (action === 'diskClean') { if (body.confirm !== true) return jsonResponse({ ok: false, error: { code: 'CONFIRM_REQUIRED', message: '移入回收站需要确认' } }); const result = await engine.diskClean(body.ids); diskReport = engine.lastDiskScan; return jsonResponse({ ok: true, result, state: stateSnapshot() }); }
       if (action === 'saveSettings') { const settings = await engine.saveSettings(body.patch || {}); engine.lastScan = null; scanRunId = null; bootState.badge = 0; return jsonResponse({ ok: true, settings, state: stateSnapshot() }); }
       return jsonResponse({ ok: false, error: { code: 'UNKNOWN_ACTION', message: '未知操作' } }, 400);
     } catch (error) { return jsonResponse({ ok: false, error: { code: error.code || 'ERROR', message: String(error.message || error), ...(error.errors ? { errors: error.errors } : {}) } }); }

@@ -4,6 +4,13 @@
 
 面向 DeepSeek Harness 0.3.0-rc.2 的本地会话清理插件：把已删会话残留、孤儿附件、孤儿会话和可确认的第三方缓存统一体检、分级报告，并先移入**可恢复的回收站**。默认少打扰，不做上下文压缩、不清理其他 agent 数据、不修配置、不 GC worktree、不扫任意目录。
 
+## 磁盘空间（0.1.4）
+
+- 只读扫描磁盘占用、用户临时文件（2 天前）、常见开发工具缓存、浏览器缓存、崩溃转储。
+- 大文件（Downloads/Desktop/Documents ≥100MB）只做提示，不提供清理。
+- 勾选候选后移入同一可恢复回收站（reason=disk-cleanup），移动前重新校验大小和文件数；可在回收站恢复或彻底删除。
+- 调研参考（仅借鉴功能，不合并代码）：[miyunmoshi/dsh-disk-cleanup](https://github.com/miyunmoshi/dsh-disk-cleanup)、[wangzhanchao883/dsh-disk-manager](https://github.com/wangzhanchao883/dsh-disk-manager)、[coff33ninja/mcp-system-cleanup](https://github.com/coff33ninja/mcp-system-cleanup)、[zl2237/system-cleanup](https://github.com/zl2237/system-cleanup)、[xiaofenggan01/disk-cleaner-skills](https://github.com/xiaofenggan01/disk-cleaner-skills)。
+
 ## 能做什么
 
 - **设置 →「会话清理」主面板**：顶部显示可回收大小、可清理项数、回收站占用；「开始体检」→ 分组结果 → 默认只勾选「安全清理」项 → 确认单 →「移入回收站（可恢复）」→ toast 提供「撤销」与「查看回收站」。
@@ -20,10 +27,10 @@
 
 - **Desktop（推荐）**：设置 → 插件 → 添加插件 → 选择本地 `.tgz`（或本地开发目录）。本环境 Desktop profile 由 Electron 管理，不要手改 profile 文件。
 - **CLI 管理的 profile**：`dsh plugin --profile <profile-name> add "<tgz 的绝对路径>"`。
-- **从 GitHub Release 安装**：`dsh plugin --profile <profile-name> add "https://github.com/Lewis973/dsh-session-tidy-recovery/releases/download/v0.1.3/dsh-session-tidy-recovery-0.1.3.tgz"`。
+- **从 GitHub Release 安装**：`dsh plugin --profile <profile-name> add "https://github.com/Lewis973/dsh-session-tidy-recovery/releases/download/v0.1.4/dsh-session-tidy-recovery-0.1.4.tgz"`。
 - 开发期也可以调用 `plugin_manager` 的 `install_bundle`，`target` 传 tgz 绝对路径。
 
-GitHub 仓库：https://github.com/Lewis973/dsh-session-tidy-recovery 。打包文件为 `dsh-session-tidy-recovery-0.1.3.tgz`；Release 附件：https://github.com/Lewis973/dsh-session-tidy-recovery/releases/download/v0.1.3/dsh-session-tidy-recovery-0.1.3.tgz 。
+GitHub 仓库：https://github.com/Lewis973/dsh-session-tidy-recovery 。打包文件为 `dsh-session-tidy-recovery-0.1.4.tgz`；Release 附件：https://github.com/Lewis973/dsh-session-tidy-recovery/releases/download/v0.1.4/dsh-session-tidy-recovery-0.1.4.tgz 。
 
 ## 配置
 
@@ -66,7 +73,7 @@ GitHub 仓库：https://github.com/Lewis973/dsh-session-tidy-recovery 。打包�
 
 ## 验证
 
-- `node --test`：22 项 fixture 测试（20 项引擎/安全 + 2 项 Host 入口/路由/外部事件与活动状态集成），覆盖多帧 zstd、共享/孤儿附件、损坏日志 fail closed、运行中保护、级联删除与恢复、cost-meter 总额不变、路径逃逸、并发锁、回收站不自动永久删除、崩溃回滚、第三方适配等。
+- `node --test`：24 项 fixture 测试（20 项引擎/安全 + 2 项磁盘清理 + 2 项 Host 入口/路由/外部事件与活动状态集成），覆盖多帧 zstd、共享/孤儿附件、损坏日志 fail closed、运行中保护、级联删除与恢复、cost-meter 总额不变、路径逃逸、并发锁、回收站不自动永久删除、崩溃回滚、第三方适配等。
 - `plugin_check` 无 P0/P1；`virtual_dsh` 加载 `problems: []`。
 - 测试只在临时 `DSH_HOME` fixture / virtual_dsh 中进行，不触碰真实会话数据。
 
