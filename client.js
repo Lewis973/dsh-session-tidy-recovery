@@ -36,11 +36,14 @@ window.__ModuleLoader__.load({
       saved: '已保存', close: '关闭', loadingShort: '读取中…', unknown: '未知',
       reasonManual: '手动清理', reasonDeleteSession: '删除会话', reasonDeletePurge: '彻底删除后的残留清理', reasonExternal: '外部删除事件', reasonAutoOrphans: '自动清理孤儿', reasonDiskCleanup: '磁盘缓存清理', reasonDamaged: '损坏的回收站批次', trashDamagedHint: 'manifest.json 缺失或损坏：无法恢复，只能彻底清理。', trashRestoreIncompleteHint: '部分项目未能恢复，可再次点「恢复」重试；已恢复的项目不会重复。',
       diskTitle: '磁盘空间', diskIntro: '只读扫描用户临时文件、开发工具缓存和浏览器缓存；选中后移入回收站可恢复。大文件只做提示。',
-      diskScanStart: '扫描磁盘空间', diskRescan: '重新扫描磁盘', diskSummary: '可清理缓存', diskCount: '候选', diskLargeCount: '大文件提示',
+      diskScanStart: '扫描磁盘空间', diskRescan: '重新扫描磁盘', diskSummary: '可清理候选', diskCount: '候选', diskLargeCount: '大文件提示',
       diskCatTemp: '临时文件', diskCatDevCache: '开发工具缓存', diskCatBrowserCache: '浏览器缓存', diskCatCrash: '崩溃转储/日志',
       diskLarge: '大文件（仅提示）', diskLargeHint: '大文件只做提示，不会被本插件清理。', diskNoDrives: '没有读取到磁盘信息', diskFree: '可用',
       diskMoveBtn: '移入回收站（可恢复）', diskConfirmTitle: '确认移入回收站？', diskConfirmBody: '将把这些磁盘缓存移入可恢复回收站：', diskConfirm: '移入回收站（可恢复）',
       diskPartial: '扫描达到时间上限，结果可能不完整。', diskHint: '仅移动勾选的当前扫描候选；清理前会重新校验大小和文件数。',
+      diskCatDuplicate: '重复文件', diskCatLeftover: '疑似卸载残留', diskFilterAll: '全部类别', diskFilterLabel: '按类别筛选', diskSelectSafe: '全选安全项', diskClearSelect: '清空选择', diskSelectHint: '默认只勾选安全项；重复文件、疑似残留和浏览器缓存需逐项确认。',
+      diskLastReport: '上次磁盘清理', diskLastMoved: '已移入回收站', diskLastSkipped: '跳过', diskLastNoMoved: '没有移动任何项目', diskLastReportHint: '可在下方回收站恢复；报告直接显示在设置页，不导出文件。',
+      diskReveal: '打开所在位置', diskModified: '修改时间', diskAppUsage: '应用占用（只读）', diskAppUsageHint: '只读显示，不会清理；应用与用途按常见安装路径匹配。', diskSystem: 'Windows 系统维护（只读）', diskSystemHint: '只报告，不执行系统清理；需要管理员权限的项目会标注。', diskEnv: '失效 PATH / 环境变量（只读）', diskEnvHint: '读取当前进程环境；清理前请备份 HKCU 的 Environment 键。本插件只报告，不修改。', diskEnvNone: '未发现失效条目。', diskMigration: '缓存迁移预览（只读）', diskMigrationHint: '仅预览目标盘，不会执行迁移；请确认目标路径。', diskMigrationEnough: '目标盘空间足够', diskMigrationNotEnough: '目标盘空间不足', diskMigrationNoTarget: '没有其他可用磁盘', diskMigrationTarget: '目标', diskMigrationSource: '源', diskDuplicatesHint: '按 SHA-256 分组；默认保留每组第一份，仅其他副本进入候选，需逐项确认。', diskLeftoversHint: '对照已安装程序清单；找不到匹配且含缓存/日志的目录才会列出，仍需复核。', diskSystemUnavailable: '需管理员查看', diskSystemNoBytes: '未测量', diskAppReadOnly: '只读', diskShowAll: '显示全部候选', diskShowing: '显示前 12 项，共', diskFolder: '文件夹',
     };
 
     const CSS = [
@@ -151,6 +154,20 @@ window.__ModuleLoader__.load({
       '.st-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-brand-primary); filter: brightness(.92); }',
       '.st-btn:disabled { opacity: 1; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-1); cursor: not-allowed; }',
       '.st-btn-primary:disabled { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); }',
+      '.st-disk-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0; }',
+      '.st-disk-toolbar .st-btn-small { min-height:32px; }',
+      '.st-select { min-height:36px; padding:0 12px; border:0; border-radius:12px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); font:inherit; }',
+      '.st-report-row { padding:12px 0; border-bottom:1px solid var(--dsw-alias-border-l1); }',
+      '.st-report-row:last-child { border-bottom:0; }',
+      '.st-report-row .st-btn-small { margin-top:8px; }',
+      '.st-report-path { font-size:12px; line-height:18px; color:var(--dsw-alias-label-secondary); overflow-wrap:anywhere; }',
+      '.st-report-note { font-size:13px; line-height:1.6; color:var(--dsw-alias-label-secondary); margin:8px 0; }',
+      '.st-large-folder + .st-large-folder { margin-top:14px; }',
+      '.st-large-folder-title { font-size:13px; color:var(--dsw-alias-label-secondary); margin:8px 0 6px; overflow-wrap:anywhere; }',
+      '.st-disk-group-hint { margin:0 0 8px; }',
+      '.st-disk-report { margin-top:16px; }',
+      '.st-disk-last { padding:12px 0; }',
+      '.st-disk-last p { margin:4px 0; }',
       '@media (max-width: 560px) { .st-page { padding: 16px 12px 32px; } .st-page h1 { font-size: 21px; } .st-stats { grid-template-columns: 1fr; } .st-actions .st-btn-primary { width: 100%; } .st-modal { padding: 14px; } .st-modal-actions .st-btn { flex: 1 1 100%; } .st-toast { left: 12px; right: 12px; bottom: 12px; max-width: none; } }',
       '@media (prefers-reduced-motion: reduce) { .st-progress-bar { transition: none; } }',
     ].join('\n');
@@ -214,6 +231,8 @@ window.__ModuleLoader__.load({
       function toggle(id) { set((s) => ({ selected: s.selected.includes(id) ? s.selected.filter((x) => x !== id) : [...s.selected, id] })); }
       function setSelected(ids) { set({ selected: Array.isArray(ids) ? ids : [] }); }
       function toggleDisk(id) { set((s) => ({ diskSelected: s.diskSelected.includes(id) ? s.diskSelected.filter((x) => x !== id) : [...s.diskSelected, id] })); }
+      function setDiskSelected(ids) { set({ diskSelected: Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [] }); }
+      async function diskReveal(path) { set({ actionError: null }); try { await request('diskReveal', { path }); return true; } catch (error) { set({ actionError: String(error.message || error) }); return false; } }
       async function diskScan() { set({ busyAction: 'diskScan', actionError: null, notice: null }); try { acceptServer(await request('diskScan')); set({ busyAction: null }); } catch (error) { set({ busyAction: null, actionError: String(error.message || error) }); } }
       async function diskClean(ids) { set({ busyAction: 'diskClean', actionError: null, notice: null }); try { const payload = await request('diskClean', { ids, confirm: true }); acceptServer(payload); const r = payload.result || {}; if (r.movedCount > 0) { set({ busyAction: null, toast: { batchId: r.batchId, movedCount: r.movedCount, bytes: r.bytes } }); return true; } set({ busyAction: null, notice: '没有可清理的磁盘缓存。' }); return false; } catch (error) { set({ busyAction: null, actionError: String(error.message || error) }); return false; } }
       async function scan() { set({ actionError: null, notice: null }); try { acceptServer(await request('scan')); } catch (error) { set({ actionError: String(error.message || error) }); } }
@@ -229,7 +248,7 @@ window.__ModuleLoader__.load({
       async function deleteSession(mode, confirm) { const dialog = snapshot.deleteDialog; if (!dialog) return false; set({ busyAction: 'delete', actionError: null, notice: null }); try { const payload = await request('sessionDelete', { sessionId: dialog.sessionId, mode, confirm: confirm === true }); acceptServer(payload); const r = payload.result || {}; if (mode === 'trash') { if (r.batchId && r.movedCount > 0) set({ busyAction: null, deleteDialog: null, toast: { batchId: r.batchId, movedCount: r.movedCount, bytes: r.bytes } }); else set({ busyAction: null, deleteDialog: null, notice: '会话已移入回收站。' }); } else set({ busyAction: null, deleteDialog: null, notice: '会话已彻底删除。' }); return true; } catch (error) { set({ busyAction: null, actionError: String(error.message || error) }); return false; } }
       function clearToast() { set({ toast: null }); }
       function setPanelMounted(value) { set({ panelMounted: Boolean(value) }); }
-      return { getSnapshot, subscribe, start, refresh, toggle, setSelected, toggleDisk, diskScan, diskClean, scan, cancelScan, clean, restoreBatch, purgeBatch, saveSettings, openTrash, closeTrash, openConfirmClean, closeConfirmClean, openDeleteDialog, closeDeleteDialog, deleteSession, clearToast, setPanelMounted };
+      return { getSnapshot, subscribe, start, refresh, toggle, setSelected, toggleDisk, setDiskSelected, diskReveal, diskScan, diskClean, scan, cancelScan, clean, restoreBatch, purgeBatch, saveSettings, openTrash, closeTrash, openConfirmClean, closeConfirmClean, openDeleteDialog, closeDeleteDialog, deleteSession, clearToast, setPanelMounted };
     }
 
     function useTidy(store) { return React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot); }
@@ -321,7 +340,7 @@ window.__ModuleLoader__.load({
         h('input', { type: 'checkbox', className: 'st-check', checked: Boolean(checked), disabled, 'aria-label': c.title, onChange: onToggle }),
         h('div', null,
           h('div', { className: 'st-finding-top' }, h('span', { className: 'st-finding-title' }, c.title), h('span', { className: 'st-risk', 'data-risk': c.risk }, T(riskKey(c.risk)))),
-          h('div', { className: 'st-meta' }, h('span', null, formatBytes(c.bytes)), h('span', null, c.files + ' 个文件')),
+          h('div', { className: 'st-meta' }, h('span', null, formatBytes(c.bytes)), h('span', null, c.files + ' 个文件'), c.source ? h('span', null, c.source) : null),
           h('div', { className: 'st-disk-path' }, c.path),
           h('p', { className: 'st-why' }, c.why)));
     }
@@ -334,19 +353,90 @@ window.__ModuleLoader__.load({
       const selectedItems = candidates.filter((c) => selected.has(c.id));
       const selectedBytes = selectedItems.reduce((n, c) => n + (c.bytes || 0), 0);
       const [confirming, setConfirming] = React.useState(false);
-      const categories = [['temp', 'diskCatTemp'], ['devCache', 'diskCatDevCache'], ['browserCache', 'diskCatBrowserCache'], ['crash', 'diskCatCrash']];
+      const [filter, setFilter] = React.useState('all');
+      const [showAll, setShowAll] = React.useState(false);
+      const categories = [['temp', 'diskCatTemp'], ['devCache', 'diskCatDevCache'], ['browserCache', 'diskCatBrowserCache'], ['crash', 'diskCatCrash'], ['duplicate', 'diskCatDuplicate'], ['leftover', 'diskCatLeftover']];
+      const presentCats = categories.filter(([cat]) => candidates.some((c) => c.category === cat));
+      const safeIds = candidates.filter((c) => c.risk === 'safe').map((c) => c.id);
       const scanButton = h('button', { type: 'button', className: 'st-btn st-btn-primary', disabled: busy, onClick: () => store.diskScan() }, busy ? '…' : (scan ? T('diskRescan') : T('diskScanStart')));
+      const filterBar = scan ? h('div', { className: 'st-disk-toolbar' },
+        h('button', { type: 'button', className: 'st-btn st-btn-small', disabled: busy || safeIds.length === 0, onClick: () => store.setDiskSelected(safeIds) }, T('diskSelectSafe')),
+        h('button', { type: 'button', className: 'st-btn st-btn-small', disabled: busy || selectedItems.length === 0, onClick: () => store.setDiskSelected([]) }, T('diskClearSelect')),
+        h('select', { className: 'st-select', 'aria-label': T('diskFilterLabel'), value: filter, onChange: (e) => setFilter(e.target.value) },
+          h('option', { value: 'all' }, T('diskFilterAll') + ' · ' + candidates.length),
+          presentCats.map(([cat, labelKey]) => h('option', { key: cat, value: cat }, T(labelKey) + ' · ' + candidates.filter((c) => c.category === cat).length))),
+        h('span', { className: 'st-muted' }, T('diskSelectHint'))) : null;
       const groupList = scan ? categories.map(([cat, labelKey]) => {
-        const list = candidates.filter((c) => c.category === cat); if (list.length === 0) return null;
-        const bytes = list.reduce((n, c) => n + (c.bytes || 0), 0);
+        const all = candidates.filter((c) => c.category === cat); if (all.length === 0) return null; if (filter !== 'all' && filter !== cat) return null;
+        const list = showAll ? all : all.slice(0, 12);
+        const bytes = all.reduce((n, c) => n + (c.bytes || 0), 0);
         return h('div', { key: cat, className: 'st-group' },
-          h('div', { className: 'st-group-head' }, h('span', { className: 'st-group-title' }, T(labelKey)), h('span', { className: 'st-muted' }, list.length + ' 项 · ' + formatBytes(bytes))),
-          h('div', { className: 'st-card' }, list.map((c) => h(DiskRow, { key: c.id, item: c, checked: selected.has(c.id), disabled: busy, onToggle: () => store.toggleDisk(c.id), t }))));
+          h('div', { className: 'st-group-head' }, h('span', { className: 'st-group-title' }, T(labelKey)), h('span', { className: 'st-muted' }, all.length + ' 项 · ' + formatBytes(bytes))),
+          cat === 'duplicate' ? h('p', { className: 'st-muted st-disk-group-hint' }, T('diskDuplicatesHint')) : null,
+          cat === 'leftover' ? h('p', { className: 'st-muted st-disk-group-hint' }, T('diskLeftoversHint') + '（' + (scan.installedAppCount || 0) + ' 个已安装程序）') : null,
+          h('div', { className: 'st-card' }, list.map((c) => h(DiskRow, { key: c.id, item: c, checked: selected.has(c.id), disabled: busy, onToggle: () => store.toggleDisk(c.id), t }))),
+          all.length > list.length ? h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'st-btn st-btn-small', onClick: () => setShowAll(true) }, T('diskShowAll') + '（' + all.length + ' 项）'), h('span', { className: 'st-muted' }, T('diskShowing') + ' ' + list.length + ' 项')) : null);
       }) : null;
+      const last = server.diskLastCleanup;
+      const lastReport = last ? h('div', { className: 'st-disk-last' },
+        h('div', { className: 'st-group-head' }, h('span', { className: 'st-group-title' }, T('diskLastReport')), h('span', { className: 'st-muted' }, new Date(last.at).toLocaleString())),
+        h('div', { className: 'st-card' },
+          h('p', null, T('diskLastMoved') + ' ' + last.movedCount + ' 项 · ' + formatBytes(last.bytes || 0) + (last.skipped ? ' · ' + T('diskLastSkipped') + ' ' + last.skipped : '')),
+          last.movedItems && last.movedItems.length > 0 ? h('ul', { className: 'st-list' }, last.movedItems.slice(0, 8).map((i) => h('li', { key: i.id }, i.title + ' · ' + formatBytes(i.bytes)))) : null,
+          last.failures && last.failures.length > 0 ? h('ul', { className: 'st-list' }, last.failures.slice(0, 8).map((f, i) => h('li', { key: i }, (f.title || f.id) + ' · ' + f.error))) : null,
+          h('p', { className: 'st-muted' }, T('diskLastReportHint')))) : null;
+      const appUsage = scan?.appUsage || [];
+      const usageBlock = appUsage.length > 0 ? h('div', { className: 'st-group' },
+        h('div', { className: 'st-group-head' }, h('span', { className: 'st-group-title' }, T('diskAppUsage')), h('span', { className: 'st-muted' }, appUsage.length + ' 项 · ' + formatBytes(appUsage.reduce((n, a) => n + a.bytes, 0)))),
+        h('p', { className: 'st-muted' }, T('diskAppUsageHint')),
+        h('div', { className: 'st-card' }, appUsage.map((a) => h('div', { key: a.id, className: 'st-report-row' },
+          h('div', { className: 'st-finding-top' }, h('span', { className: 'st-finding-title' }, a.app + ' · ' + a.what), h('span', { className: 'st-risk', 'data-risk': 'protected' }, T('diskAppReadOnly'))),
+          h('div', { className: 'st-meta' }, h('span', null, formatBytes(a.bytes)), h('span', null, a.files + ' 个文件')),
+          h('div', { className: 'st-report-path' }, a.path),
+          h('p', { className: 'st-why' }, a.label),
+          h('button', { type: 'button', className: 'st-btn st-btn-small', onClick: () => store.diskReveal(a.path) }, T('diskReveal')))))) : null;
+      const sys = scan?.systemReport || [];
+      const sysBlock = sys.length > 0 ? h('details', { className: 'st-advanced', open: true },
+        h('summary', null, T('diskSystem') + ' · ' + sys.length + ' 项'),
+        h('p', { className: 'st-muted' }, T('diskSystemHint')),
+        h('div', { className: 'st-card' }, sys.map((s) => h('div', { key: s.id, className: 'st-report-row' },
+          h('div', { className: 'st-finding-top' }, h('span', { className: 'st-finding-title' }, s.label), h('span', { className: 'st-muted' }, s.bytes != null ? formatBytes(s.bytes) + (s.partial ? ' · 部分' : '') : (s.available === false ? T('diskSystemUnavailable') : T('diskSystemNoBytes')))),
+          h('p', { className: 'st-muted' }, s.detail))))) : null;
+      const env = scan?.envReport || { deadPathEntries: [], deadVars: [] };
+      const envDead = [...(env.deadPathEntries || []), ...(env.deadVars || [])];
+      const envBlock = scan ? h('details', { className: 'st-advanced', open: true },
+        h('summary', null, T('diskEnv') + ' · ' + envDead.length + ' 项'),
+        h('p', { className: 'st-muted' }, T('diskEnvHint')),
+        envDead.length === 0 ? h('p', { className: 'st-muted' }, T('diskEnvNone')) : h('div', { className: 'st-card' }, envDead.map((d, i) => h('div', { key: i, className: 'st-report-row' },
+          h('div', { className: 'st-finding-top' }, h('span', { className: 'st-finding-title' }, d.kind + ' · ' + d.name), h('span', { className: 'st-muted' }, d.reason)),
+          h('div', { className: 'st-report-path' }, d.value))))) : null;
+      const mig = scan?.migrationPlan || [];
+      const migBlock = scan ? h('details', { className: 'st-advanced', open: true },
+        h('summary', null, T('diskMigration') + ' · ' + mig.length + ' 项'),
+        h('p', { className: 'st-muted' }, T('diskMigrationHint')),
+        mig.length === 0 ? h('p', { className: 'st-muted' }, T('diskMigrationNoTarget')) : h('div', { className: 'st-card' }, mig.map((m) => h('div', { key: m.id, className: 'st-report-row' },
+          h('div', { className: 'st-finding-top' }, h('span', { className: 'st-finding-title' }, m.label), h('span', { className: 'st-muted' }, formatBytes(m.bytes))),
+          m.targetPath ? h('div', null,
+            h('div', { className: 'st-report-path' }, T('diskMigrationSource') + '：' + m.source),
+            h('div', { className: 'st-report-path' }, T('diskMigrationTarget') + '：' + m.targetPath),
+            h('p', { className: m.enough ? 'st-muted' : 'st-warn-text' }, m.targetDrive + ' · ' + (m.enough ? T('diskMigrationEnough') : T('diskMigrationNotEnough')))) : h('p', { className: 'st-muted' }, T('diskMigrationNoTarget')))))) : null;
+      const large = scan?.largeFiles || [];
+      const sep = String.fromCharCode(92); const byDir = {};
+      for (const f of large) { const dir = f.path.split(sep).slice(0, -1).join(sep) || sep; if (!byDir[dir]) byDir[dir] = []; byDir[dir].push(f); }
+      const largeBlock = scan ? h('details', { className: 'st-advanced' },
+        h('summary', null, T('diskLarge') + ' · ' + large.length + ' 项 · ' + formatBytes(scan.summary.largeBytes)),
+        h('p', { className: 'st-muted' }, T('diskLargeHint')),
+        Object.keys(byDir).map((dir) => h('div', { key: dir, className: 'st-large-folder' },
+          h('div', { className: 'st-large-folder-title' }, T('diskFolder') + ' · ' + dir),
+          h('div', { className: 'st-card' }, byDir[dir].map((f) => h('div', { key: f.id, className: 'st-report-row' },
+            h('div', { className: 'st-finding-top' }, h('span', { className: 'st-finding-title' }, f.title), h('span', { className: 'st-muted' }, formatBytes(f.bytes))),
+            h('div', { className: 'st-meta' }, h('span', null, T('diskModified') + ' ' + new Date(f.mtimeMs).toLocaleString())),
+            h('button', { type: 'button', className: 'st-btn st-btn-small', onClick: () => store.diskReveal(f.path) }, T('diskReveal')))))))) : null;
       return h('div', { className: 'st-group st-disk' },
         h('div', { className: 'st-group-head' }, h('span', { className: 'st-group-title' }, T('diskTitle'))),
         h('p', { className: 'st-muted' }, T('diskIntro')),
         h('div', { className: 'st-actions' }, scanButton),
+        lastReport,
         scan ? h(React.Fragment, null,
           h('div', { className: 'st-stats st-disk-summary' },
             h('div', { className: 'st-stat' }, h('div', { className: 'st-stat-label' }, T('diskSummary')), h('div', { className: 'st-stat-value' }, formatBytes(scan.summary.totalBytes))),
@@ -357,10 +447,11 @@ window.__ModuleLoader__.load({
             h('div', { className: 'st-drive-bar' }, h('div', { className: 'st-drive-used', style: { width: d.usedPercent + '%' } })),
             h('span', { className: d.low ? 'st-warn-text' : 'st-muted' }, T('diskFree') + ' ' + formatBytes(d.freeBytes) + ' / ' + formatBytes(d.totalBytes) + ' · ' + d.usedPercent + '%')))),
           scan.partial ? h('p', { className: 'st-warn' }, T('diskPartial')) : null,
-          scan.warnings && scan.warnings.length > 0 ? h('details', { className: 'st-advanced' }, h('summary', null, T('warnings')), h('ul', { className: 'st-list' }, scan.warnings.map((w, i) => h('li', { key: i }, w)))) : null,
+          filterBar,
           groupList,
           h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'st-btn st-btn-primary', disabled: busy || selectedItems.length === 0, onClick: () => setConfirming(true) }, T('diskMoveBtn') + '（' + selectedItems.length + ' 项 · ' + formatBytes(selectedBytes) + '）'), h('span', { className: 'st-muted' }, T('diskHint'))),
-          h('details', { className: 'st-advanced' }, h('summary', null, T('diskLarge') + ' · ' + scan.summary.largeCount + ' 项 · ' + formatBytes(scan.summary.largeBytes)), h('p', { className: 'st-muted' }, T('diskLargeHint')), h('ul', { className: 'st-list' }, (scan.largeFiles || []).slice(0, 12).map((f) => h('li', { key: f.id }, f.title + ' · ' + formatBytes(f.bytes) + ' · ' + f.path)))),
+          usageBlock, sysBlock, envBlock, migBlock, largeBlock,
+          scan.warnings && scan.warnings.length > 0 ? h('details', { className: 'st-advanced' }, h('summary', null, T('warnings')), h('ul', { className: 'st-list' }, scan.warnings.map((w, i) => h('li', { key: i }, w)))) : null,
           h('details', { className: 'st-advanced' }, h('summary', null, T('notes')), h('ul', { className: 'st-list' }, (scan.notes || []).map((n, i) => h('li', { key: i }, n))))
         ) : null,
         confirming ? h(Modal, { title: T('diskConfirmTitle'), onClose: busy ? null : () => setConfirming(false), t },

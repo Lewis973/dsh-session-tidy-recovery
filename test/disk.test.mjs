@@ -64,3 +64,51 @@ test('disk clean moves whitelisted caches to restorable trash and refuses change
     assert.equal(restored.restored, 1); assert.equal(fs.existsSync(cache), true); assert.equal(fs.readFileSync(cache, 'utf8'), 'cache-bytes');
   } finally { rmroot(root); }
 });
+
+
+test('extended disk scan reports duplicates, leftovers, app usage, system report, PATH and migration preview', () => {
+  const root = mkroot();
+  try {
+    const home = path.join(root, 'home'); fs.mkdirSync(home);
+    const local = path.join(home, 'AppData', 'Local'); const roaming = path.join(home, 'AppData', 'Roaming');
+    fs.mkdirSync(local, { recursive: true }); fs.mkdirSync(roaming, { recursive: true });
+    const docs = path.join(home, 'Documents'); fs.mkdirSync(docs, { recursive: true });
+    const wx = path.join(docs, 'WeChat Files', 'wxid_demo', 'FileStorage'); fs.mkdirSync(wx, { recursive: true }); fs.writeFileSync(path.join(wx, 'chat.dat'), 'wechat-data');
+    const win = path.join(root, 'windows'); fs.mkdirSync(path.join(win, 'SoftwareDistribution', 'Download'), { recursive: true }); fs.writeFileSync(path.join(win, 'SoftwareDistribution', 'Download', 'update.bin'), 'wu-cache'); fs.mkdirSync(path.join(win, 'WinSxS'));
+    const downloads = path.join(home, 'Downloads'); fs.mkdirSync(downloads, { recursive: true });
+    const buf = Buffer.alloc(1024 * 1024 + 7, 7); fs.writeFileSync(path.join(downloads, 'a.bin'), buf); fs.writeFileSync(path.join(downloads, 'b.bin'), buf);
+    const oldApp = path.join(local, 'OldApp'); fs.mkdirSync(path.join(oldApp, 'Cache'), { recursive: true }); fs.writeFileSync(path.join(oldApp, 'Cache', 'x.bin'), 'old-cache'); const oldDate = new Date(Date.now() - 200 * 86400000); fs.utimesSync(oldApp, oldDate, oldDate);
+    const installed = path.join(local, 'InstalledApp'); fs.mkdirSync(path.join(installed, 'Cache'), { recursive: true }); fs.writeFileSync(path.join(installed, 'Cache', 'x.bin'), 'installed-cache'); fs.utimesSync(installed, oldDate, oldDate);
+    const env = { LOCALAPPDATA: local, APPDATA: roaming, SystemRoot: win, Path: 'C:\\no-such-dir-a;' + root + ';C:\\no-such-dir-b' };
+    const report = scanDisk({ homeDir: home, tempDir: path.join(root, 'tmp'), env, budgetMs: 20000, installedApps: ['Installed App'] });
+    assert.ok(report.duplicateGroups.length >= 1);
+    assert.equal(report.candidates.some((c) => c.category === 'duplicate' && c.risk === 'confirm'), true);
+    assert.equal(report.summary.duplicateCount >= 1, true);
+    assert.equal(report.candidates.some((c) => c.category === 'leftover' && c.title.includes('OldApp')), true);
+    assert.equal(report.candidates.some((c) => c.category === 'leftover' && c.title.includes('InstalledApp')), false);
+    assert.equal(report.appUsage.some((a) => a.app === '微信' && a.what.includes('聊天记录')), true);
+    assert.equal(report.systemReport.some((s) => s.id === 'wu-cache'), true);
+    assert.equal(report.envReport.deadPathEntries.some((d) => d.value === 'C:\\no-such-dir-a'), true);
+    assert.ok(Array.isArray(report.migrationPlan));
+  } finally { rmroot(root); }
+});
+
+test('duplicate cleanup keeps the first copy, moves the extra copy and restores it', async () => {
+  const root = mkroot();
+  try {
+    const home = path.join(root, 'dsh-home'); fs.mkdirSync(home);
+    const userHome = path.join(root, 'user'); fs.mkdirSync(userHome);
+    const local = path.join(userHome, 'AppData', 'Local'); const roaming = path.join(userHome, 'AppData', 'Roaming');
+    fs.mkdirSync(local, { recursive: true }); fs.mkdirSync(roaming, { recursive: true });
+    const downloads = path.join(userHome, 'Downloads'); fs.mkdirSync(downloads, { recursive: true });
+    const buf = Buffer.alloc(1024 * 1024 + 5, 3); const a = path.join(downloads, 'a.bin'); const b = path.join(downloads, 'b.bin'); fs.writeFileSync(a, buf); fs.writeFileSync(b, buf);
+    const report = scanDisk({ homeDir: userHome, tempDir: path.join(root, 'tmp'), env: { LOCALAPPDATA: local, APPDATA: roaming }, budgetMs: 20000, installedApps: [] });
+    const extra = report.candidates.find((c) => c.category === 'duplicate');
+    assert.ok(extra); assert.equal(path.basename(extra.path), 'b.bin');
+    const engine = new TidyEngine({ home }); engine.lastDiskScan = report;
+    const res = await engine.diskClean([extra.id]);
+    assert.equal(res.movedCount, 1); assert.equal(fs.existsSync(a), true); assert.equal(fs.existsSync(b), false);
+    const restored = await engine.restoreBatch(res.batchId);
+    assert.equal(restored.restored, 1); assert.equal(fs.existsSync(b), true);
+  } finally { rmroot(root); }
+});

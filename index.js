@@ -100,7 +100,7 @@ export function apply(ctx) {
   engine = new TidyEngine({ home, workspaceService, searchDbPath, logger, activeSession: (id) => Boolean(ctx.get('sessions')?.get?.(id) || ctx.get('agents')?.get?.(id)), runningSession: (id) => isSessionRunning(ctx, id), detachSession: (id) => detachLiveSession(ctx, id, logger), sessionPersistence: ctx.get('sessionPersistence') });
 
   let scanState = { status: 'idle', percent: 0, message: '' };
-  let diskReport = null; let diskError = null; let diskBusy = false;
+  let diskReport = null; let diskError = null; let diskBusy = false; let diskLastCleanup = null;
   let scanError = null; let scanAbort = null; let scanRunId = null; let scanTask = null;
   let bootState = { done: false, badge: 0, at: null, error: null };
   let bootTimer = null; let purgeTimer = null; let removedTimer = null;
@@ -108,7 +108,7 @@ export function apply(ctx) {
 
   function stateSnapshot() {
     const scan = engine.lastScan ? { ...engine.publicReport(engine.lastScan), runId: scanRunId } : null;
-    return { settings: engine.readSettings(), scan, scanState: { ...scanState }, scanError, trash: engine.listTrash(), busy: Boolean(engine._writing) || scanState.status === 'scanning' || diskBusy, boot: { ...bootState }, externalDeleteActive: externalDeleteActive(ctx), trashPathLabel: '$DSH_HOME/storages/session-tidy/trash/', searchIndexConfigured: Boolean(searchDbPath), diskScan: diskReport, diskBusy, diskError };
+    return { settings: engine.readSettings(), scan, scanState: { ...scanState }, scanError, trash: engine.listTrash(), busy: Boolean(engine._writing) || scanState.status === 'scanning' || diskBusy, boot: { ...bootState }, externalDeleteActive: externalDeleteActive(ctx), trashPathLabel: '$DSH_HOME/storages/session-tidy/trash/', searchIndexConfigured: Boolean(searchDbPath), diskScan: diskReport, diskBusy, diskError, diskLastCleanup };
   }
 
   async function runScan(opts = {}) {
@@ -208,7 +208,16 @@ export function apply(ctx) {
       if (action === 'sessionInfo') { const info = await engine.getDeleteInfo(String(body.sessionId || '')); return jsonResponse({ ok: true, info }); }
       if (action === 'sessionDelete') { const result = await engine.deleteSession(String(body.sessionId || ''), body.mode === 'purge' ? 'purge' : 'trash', { confirm: body.confirm === true }); bootState.badge = 0; return jsonResponse({ ok: true, result, state: stateSnapshot() }); }
       if (action === 'diskScan') { if (diskBusy) return jsonResponse({ ok: false, error: { code: 'BUSY', message: '正在扫描磁盘空间…' } }, 409); diskBusy = true; diskError = null; try { diskReport = engine.diskScan(); } catch (error) { diskError = String(error.message || error); return jsonResponse({ ok: false, error: { code: 'DISK_SCAN_FAILED', message: diskError }, state: stateSnapshot() }, 500); } finally { diskBusy = false; } return jsonResponse({ ok: true, state: stateSnapshot() }); }
-      if (action === 'diskClean') { if (body.confirm !== true) return jsonResponse({ ok: false, error: { code: 'CONFIRM_REQUIRED', message: '移入回收站需要确认' } }); const result = await engine.diskClean(body.ids); diskReport = engine.lastDiskScan; return jsonResponse({ ok: true, result, state: stateSnapshot() }); }
+      if (action === 'diskClean') { if (body.confirm !== true) return jsonResponse({ ok: false, error: { code: 'CONFIRM_REQUIRED', message: '移入回收站需要确认' } }); const result = await engine.diskClean(body.ids); diskReport = engine.lastDiskScan; diskLastCleanup = { at: new Date().toISOString(), ...result }; return jsonResponse({ ok: true, result, state: stateSnapshot() }); }
+      if (action === 'diskReveal') {
+        const target = String(body.path || '');
+        const allowed = [...(diskReport?.candidates || []), ...(diskReport?.largeFiles || []), ...(diskReport?.appUsage || [])].some((x) => x.path === target);
+        if (!allowed) return jsonResponse({ ok: false, error: { code: 'PATH_NOT_IN_SCAN', message: '该路径不在当前扫描结果中' } }, 400);
+        if (process.platform !== 'win32') return jsonResponse({ ok: false, error: { code: 'UNSUPPORTED', message: '仅支持 Windows 打开位置' } }, 400);
+        const { spawn } = await import('node:child_process');
+        const child = spawn('explorer.exe', ['/select,', target], { detached: true, stdio: 'ignore', windowsHide: false }); child.unref();
+        return jsonResponse({ ok: true });
+      }
       if (action === 'saveSettings') { const settings = await engine.saveSettings(body.patch || {}); engine.lastScan = null; scanRunId = null; bootState.badge = 0; return jsonResponse({ ok: true, settings, state: stateSnapshot() }); }
       return jsonResponse({ ok: false, error: { code: 'UNKNOWN_ACTION', message: '未知操作' } }, 400);
     } catch (error) { return jsonResponse({ ok: false, error: { code: error.code || 'ERROR', message: String(error.message || error), ...(error.errors ? { errors: error.errors } : {}) } }); }
