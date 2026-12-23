@@ -23,6 +23,32 @@ function externalDeleteActive(ctx) {
   return false;
 }
 
+function isSessionRunning(ctx, id) {
+  const agents = ctx.get('agents');
+  const hasLiveSession = Boolean(ctx.get('sessions')?.get?.(id));
+  if (agents && typeof agents.get === 'function') {
+    let agent; try { agent = agents.get(id); } catch { return true; }
+    if (!agent) return hasLiveSession;
+    if (agent.status !== 'idle') return true;
+    try { if ((agent.inbox?.nextTurn?.length || 0) > 0 || (agent.inbox?.nextStep?.length || 0) > 0) return true; } catch { return true; }
+    return false;
+  }
+  return hasLiveSession;
+}
+
+/** Remove an idle live session from the in-memory registries after its files are gone. */
+function detachLiveSession(ctx, id, logger) {
+  let ok = true;
+  for (const key of ['agents', 'sessions']) {
+    try {
+      const svc = ctx.get(key); if (!svc) continue;
+      const entry = svc.store?.get?.(id); if (entry === undefined) continue;
+      if (typeof svc.detachEntered !== 'function') { ok = false; logger?.warn?.(`session-tidy: ${key} has no detachEntered; cannot detach ${id}`); continue; }
+      svc.detachEntered(entry);
+    } catch (error) { ok = false; logger?.warn?.(`session-tidy: detach ${key} failed for ${id}: ${String(error?.message || error)}`); }
+  }
+  return ok;
+}
 function makeWorkspaceService(ctx) {
   return {
     available() { return Boolean(ctx.get('workspaceRegistry')); },
@@ -71,7 +97,7 @@ export function apply(ctx) {
   let engine;
   const workspaceService = makeWorkspaceService(ctx);
   const searchDbPath = resolveSearchDbPath(ctx);
-  engine = new TidyEngine({ home, workspaceService, searchDbPath, logger, activeSession: (id) => Boolean(ctx.get('sessions')?.get?.(id) || ctx.get('agents')?.get?.(id)), sessionPersistence: ctx.get('sessionPersistence') });
+  engine = new TidyEngine({ home, workspaceService, searchDbPath, logger, activeSession: (id) => Boolean(ctx.get('sessions')?.get?.(id) || ctx.get('agents')?.get?.(id)), runningSession: (id) => isSessionRunning(ctx, id), detachSession: (id) => detachLiveSession(ctx, id, logger), sessionPersistence: ctx.get('sessionPersistence') });
 
   let scanState = { status: 'idle', percent: 0, message: '' };
   let scanError = null; let scanAbort = null; let scanRunId = null; let scanTask = null;
@@ -151,6 +177,19 @@ export function apply(ctx) {
     return true;
   }
 
+  async function reattachRestoredSessions(result) {
+    const ids = Array.isArray(result?.restoredSessionIds) ? result.restoredSessionIds : [];
+    if (ids.length === 0) return result;
+    const controller = ctx.get('sessionController'); const failures = [];
+    for (const id of ids) {
+      try {
+        if (!controller || typeof controller.resolveAgent !== 'function') { failures.push(id); continue; }
+        const out = await controller.resolveAgent(id);
+        if (out && out.error) failures.push(id);
+      } catch (error) { failures.push(id); logger.warn?.(`session-tidy: reattach restored session failed for ${id}: ${String(error?.message || error)}`); }
+    }
+    return { ...result, reattachFailures: failures };
+  }
   async function handleRequest(request) {
     if (request.method !== 'POST') return jsonResponse({ ok: false, error: { code: 'METHOD', message: '仅支持 POST' } }, 405);
     if (!sameOrigin(request)) return jsonResponse({ ok: false, error: { code: 'ORIGIN', message: '来源校验失败' } }, 403);
@@ -163,7 +202,7 @@ export function apply(ctx) {
       if (action === 'scan') { startScan(); return jsonResponse({ ok: true, state: stateSnapshot() }); }
       if (action === 'cancel') { cancelScan(); return jsonResponse({ ok: true, state: stateSnapshot() }); }
       if (action === 'clean') { const result = await engine.cleanSelected(body.ids); bootState.badge = 0; return jsonResponse({ ok: true, result, state: stateSnapshot() }); }
-      if (action === 'restore') { const result = await engine.restoreBatch(String(body.batchId || '')); bootState.badge = 0; return jsonResponse({ ok: true, result, state: stateSnapshot() }); }
+      if (action === 'restore') { const result = await reattachRestoredSessions(await engine.restoreBatch(String(body.batchId || ''))); bootState.badge = 0; return jsonResponse({ ok: true, result, state: stateSnapshot() }); }
       if (action === 'purge') { if (body.confirm !== true) return jsonResponse({ ok: false, error: { code: 'CONFIRM_REQUIRED', message: '彻底删除需要二次确认' } }); const result = await engine.purgeBatch(String(body.batchId || '')); bootState.badge = 0; return jsonResponse({ ok: true, result, state: stateSnapshot() }); }
       if (action === 'sessionInfo') { const info = await engine.getDeleteInfo(String(body.sessionId || '')); return jsonResponse({ ok: true, info }); }
       if (action === 'sessionDelete') { const result = await engine.deleteSession(String(body.sessionId || ''), body.mode === 'purge' ? 'purge' : 'trash', { confirm: body.confirm === true }); bootState.badge = 0; return jsonResponse({ ok: true, result, state: stateSnapshot() }); }

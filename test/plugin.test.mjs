@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { apply } from '../index.js';
-import { makeHome, rmHome, newId, shaFor, attachment, writeProjectionCache } from './helpers.mjs';
+import { makeHome, rmHome, newId, shaFor, attachment, writeProjectionCache, writeLog, writeWorkspace } from './helpers.mjs';
 
-function mockContext() {
+function mockContext(overrides = {}) {
   const effects = []; const handlers = new Map(); const tools = []; const routes = [];
   const services = {
     connection: { fetch: { register(route) { routes.push(route); return () => {}; } } },
@@ -13,6 +13,7 @@ function mockContext() {
     sessions: { get() { return undefined; } }, agents: { get() { return undefined; } },
     config: { resolveConfigByPackage() { return undefined; } },
   };
+  Object.assign(services, overrides);
   const ctx = {
     logger: { info() {}, warn() {}, error() {} },
     effect(fn) { const d = fn(); if (typeof d === 'function') effects.push(d); return d; },
@@ -20,7 +21,7 @@ function mockContext() {
     get(name) { return services[name]; },
     inject(deps, cb) { if (deps.every((d) => services[d])) cb({ effect: ctx.effect, get: ctx.get }); },
   };
-  return { ctx, effects, handlers, tools, routes, dispose() { for (const fn of effects.splice(0)) { try { fn(); } catch {} } } };
+  return { ctx, effects, handlers, tools, routes, services, dispose() { for (const fn of effects.splice(0)) { try { fn(); } catch {} } } };
 }
 
 const request = (action, extra = {}) => new Request('http://localhost/api/session-tidy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, ...extra }) });
@@ -49,6 +50,47 @@ test('index.js: route, read-only tool, clean/restore, and external api-session/r
     const cleaned = await waitFor(async () => { const dir = path.join(home, 'storages', 'session-tidy', 'trash'); const ids = fs.existsSync(dir) ? fs.readdirSync(dir) : []; for (const id of ids) { try { const m = JSON.parse(fs.readFileSync(path.join(dir, id, 'manifest.json'), 'utf8')); if (m.status === 'complete' && m.reason === 'external-removed') return m; } catch {} } return null; }, 4000);
     assert.ok(cleaned); assert.equal(fs.existsSync(path.join(home, 'storages', 'session_projcache', 'sessions', dead + '.json')), false);
     assert.ok(cleaned.items.some((i) => i.title.includes('投影缓存')));
+  } finally {
+    try { cleanup?.(); } catch {} mock.dispose();
+    if (oldHome === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = oldHome;
+    rmHome(home);
+  }
+});
+
+test('index.js: Agent.status decides running; idle live session deletes and detaches, running/pending inbox stays protected', async () => {
+  const home = makeHome(); const oldHome = process.env.DSH_HOME; process.env.DSH_HOME = home;
+  const sid = newId(); writeLog(home, { id: sid }); writeWorkspace(home, { registered: [sid] });
+  const state = { status: 'running', pending: false }; const detached = [];
+  const agentStore = new Map([[sid, { id: sid }]]); const sessionStore = new Map([[sid, { id: sid }]]);
+  const agents = {
+    store: agentStore,
+    get(id) { const e = agentStore.get(id); if (!e) return undefined; return { status: state.status, inbox: { nextTurn: state.pending ? [{}] : [], nextStep: [] } }; },
+    detachEntered(entry) { detached.push('agent:' + entry.id); agentStore.delete(entry.id); },
+  };
+  const sessions = {
+    store: sessionStore,
+    get(id) { return sessionStore.get(id) ? { id } : undefined; },
+    detachEntered(entry) { detached.push('session:' + entry.id); sessionStore.delete(entry.id); },
+  };
+  const reattached = []; const sessionController = { async resolveAgent(id) { reattached.push(id); return { agent: { id } }; } };
+  const mock = mockContext({ agents, sessions, sessionController }); let cleanup;
+  try {
+    cleanup = apply(mock.ctx); const route = mock.routes[0];
+    let res = await route.fetch(request('sessionInfo', { sessionId: sid })); let p = await res.json();
+    assert.equal(p.ok, true); assert.equal(p.info.allowed, false); assert.equal(p.info.code, 'ACTIVE_SESSION');
+    state.status = 'idle';
+    res = await route.fetch(request('sessionInfo', { sessionId: sid })); p = await res.json(); assert.equal(p.ok, true); assert.equal(p.info.allowed, true);
+    state.pending = true;
+    res = await route.fetch(request('sessionInfo', { sessionId: sid })); p = await res.json(); assert.equal(p.info.allowed, false);
+    state.pending = false;
+    res = await route.fetch(request('sessionDelete', { sessionId: sid, mode: 'trash' })); p = await res.json();
+    assert.equal(p.ok, true); assert.equal(p.result.permanent, false); assert.equal(p.result.sessionCount, 1);
+    assert.deepEqual(detached.sort(), ['agent:' + sid, 'session:' + sid]);
+    assert.equal(agentStore.size, 0); assert.equal(sessionStore.size, 0);
+    assert.equal(p.state.trash.batches.length, 1); assert.equal(p.state.trash.batches[0].deletedSessionIds[0], sid);
+    const batchId = p.state.trash.batches[0].batchId;
+    res = await route.fetch(request('restore', { batchId })); p = await res.json();
+    assert.equal(p.ok, true); assert.deepEqual(p.result.restoredSessionIds, [sid]); assert.deepEqual(reattached, [sid]); assert.deepEqual(p.result.reattachFailures, []);
   } finally {
     try { cleanup?.(); } catch {} mock.dispose();
     if (oldHome === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = oldHome;
